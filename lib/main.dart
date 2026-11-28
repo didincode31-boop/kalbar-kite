@@ -9197,7 +9197,8 @@ class _ProfilePageState extends State<ProfilePage> {
           _profileTile(Icons.support_agent_outlined, 'Pusat bantuan', 'Bantuan dan kontak resmi Kalbar Kite',
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ContactPage()))),
           _profileTile(Icons.shield_outlined, 'Privasi & Kebijakan', 'Ringkasan pengelolaan data pengguna',
-            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyPolicyPage()))),
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyPolicyPage())),
+            showDivider: false),
         ]),
         const SizedBox(height: 16),
         SizedBox(width: double.infinity, child: FilledButton.icon(
