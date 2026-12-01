@@ -7342,19 +7342,12 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
           onTap: onTap,
           borderRadius: BorderRadius.circular(20),
           child: Container(
-            constraints: const BoxConstraints(minHeight: 142),
-            padding: const EdgeInsets.fromLTRB(14, 15, 13, 13),
+            constraints: const BoxConstraints(minHeight: 112),
+            padding: const EdgeInsets.fromLTRB(11, 10, 10, 9),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft, end: Alignment.bottomRight,
-                colors: dark
-                    ? (donor
-                        ? const [Color(0xFF39232B), Color(0xFF291D24)]
-                        : const [Color(0xFF20364B), Color(0xFF192A3A)])
-                    : (donor
-                        ? const [Color(0xFFFFF9FA), Color(0xFFFFE9EC)]
-                        : const [Color(0xFFF8FCFF), Color(0xFFE7F3FF)]),
-              ),
+              color: Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFF30252A)
+                      : const Color(0xFFFFF4F5),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: color.withValues(alpha:.20)),
             ),
@@ -7363,18 +7356,18 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  width: 44, height: 44,
+                  width: 36, height: 36,
                   decoration: BoxDecoration(
                     color: pale,
                     borderRadius: BorderRadius.circular(15),
                     boxShadow: [BoxShadow(color: color.withValues(alpha:.10), blurRadius: 10, offset: const Offset(0, 3))],
                   ),
                   child: Icon(donor ? Icons.volunteer_activism_rounded : Icons.bloodtype_rounded,
-                    color: color, size: 26),
+                    color: color, size: 21),
                 ),
                 const SizedBox(height: 9),
                 Text(title, maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.fredoka(fontSize: 17, height: 1.08,
+                  style: GoogleFonts.fredoka(fontSize: 15, height: 1.08,
                     fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface)),
                 const SizedBox(height: 5),
                 Text(subtitle, maxLines: 3, overflow: TextOverflow.ellipsis,
@@ -7406,16 +7399,16 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
 
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.only(bottom: 8),
       child: _waveSurface(
         tint: tint,
-        radius: 25,
+        radius: 16,
         borderColor: (request ? const Color(0xFFBBD8FF) : const Color(0xFFE8D8E8)),
-        padding: const EdgeInsets.fromLTRB(15, 13, 15, 12),
+        padding: const EdgeInsets.fromLTRB(10, 9, 10, 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             SizedBox(
-              width: 49, height: 49,
+              width: 40, height: 40,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(15),
                 child: avatarUrl.startsWith('https://')
@@ -7444,21 +7437,21 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
             Expanded(child: _VerifiedDisplayName(
               uid: item['uid'] ?? item['ownerUid'] ?? '',
               name: name,
-              style: GoogleFonts.fredoka(fontSize: 19, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface),
+              style: GoogleFonts.fredoka(fontSize: 16, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface),
             )),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
                 color: dark ? const Color(0xFF512B36) : const Color(0xFFFFE5E8),
                 borderRadius: BorderRadius.circular(16)),
-              child: Text(blood, style: GoogleFonts.fredoka(fontSize: 17, fontWeight: FontWeight.w700, color: _red)),
+              child: Text(blood, style: GoogleFonts.fredoka(fontSize: 14, fontWeight: FontWeight.w700, color: _red)),
             ),
           ]),
           const SizedBox(height: 9),
           if (district.isNotEmpty) Padding(
             padding: const EdgeInsets.only(left: 8, bottom: 5),
             child: Row(children: [
-              const Icon(CupertinoIcons.location_solid, size: 19, color: Color(0xFF8792A5)),
+              const Icon(CupertinoIcons.location_solid, size: 16, color: Color(0xFF8792A5)),
               const SizedBox(width: 12),
               Expanded(child: Text(district, style: GoogleFonts.fredoka(fontSize: 15, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant))),
             ]),
@@ -7480,8 +7473,8 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
             ]),
           ),
           if ((item['note'] ?? '').trim().isNotEmpty) Padding(
-            padding: const EdgeInsets.only(top: 2, bottom: 7, left: 8),
-            child: Text(item['note']!, style: GoogleFonts.manrope(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            padding: const EdgeInsets.only(top: 1, bottom: 3, left: 4),
+            child: Text(item['note']!, style: GoogleFonts.manrope(fontSize: 10.5, color: Theme.of(context).colorScheme.onSurfaceVariant)),
           ),
           const SizedBox(height: 7),
           Divider(height: 1, thickness: 1, color: const Color(0xFFDCE3ED).withValues(alpha:.85)),
@@ -7489,26 +7482,26 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
           Row(children: [
             Expanded(child: OutlinedButton.icon(
               onPressed: place.isEmpty ? null : () => _openMap(place, district),
-              icon: const Icon(CupertinoIcons.map, size: 21),
+              icon: const Icon(CupertinoIcons.map, size: 17),
               label: Text('Peta', style: GoogleFonts.fredoka(fontSize: 16, fontWeight: FontWeight.w600)),
               style: OutlinedButton.styleFrom(
                 foregroundColor: _blue,
                 backgroundColor: dark ? const Color(0xFF1D3449) : const Color(0xFFF0F8FF),
                 side: const BorderSide(color: Color(0xFF64B8FF), width: 1.1),
-                minimumSize: const Size(0, 43),
+                minimumSize: const Size(0, 34),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
               ),
             )),
             const SizedBox(width: 7),
             Expanded(child: OutlinedButton.icon(
               onPressed: request ? null : () => _openDonorChat(item),
-              icon: const Icon(CupertinoIcons.chat_bubble_text, size: 21),
+              icon: const Icon(CupertinoIcons.chat_bubble_text, size: 17),
               label: Text('Hubungi', style: GoogleFonts.fredoka(fontSize: 16, fontWeight: FontWeight.w600)),
               style: OutlinedButton.styleFrom(
                 foregroundColor: _red,
                 backgroundColor: dark ? const Color(0xFF42252D) : const Color(0xFFFFF1F2),
                 side: const BorderSide(color: Color(0xFFFF7B85), width: 1.1),
-                minimumSize: const Size(0, 43),
+                minimumSize: const Size(0, 34),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
               ),
             )),
@@ -7522,7 +7515,7 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
     final color = request ? _blue : _red;
     final theme = Theme.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(title, style: GoogleFonts.fredoka(fontSize: 24, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface)),
+      Text(title, style: GoogleFonts.fredoka(fontSize: 21, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface)),
       const SizedBox(height: 13),
       if (records.isEmpty)
         SizedBox(
@@ -7543,11 +7536,11 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
             const SizedBox(height: 7),
             Text(request ? 'Belum ada permintaan darah' : 'Belum ada pendonor',
               textAlign: TextAlign.center,
-              style: GoogleFonts.fredoka(fontSize: 18, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
+              style: GoogleFonts.fredoka(fontSize: 15, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
             const SizedBox(height: 5),
             Text(request ? 'Saat ini tidak ada permintaan yang tersedia.' : 'Pendonor yang mendaftar akan muncul di sini.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.manrope(fontSize: 12.5, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              style: GoogleFonts.manrope(fontSize: 10.5, color: Theme.of(context).colorScheme.onSurfaceVariant)),
           ]),
           ),
         )
@@ -7576,29 +7569,25 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
               ),
               const SizedBox(height: 16),
               Container(
-                padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: Theme.of(context).brightness == Brightness.dark
-                        ? const [Color(0xFF28202A), Color(0xFF1C2733)]
-                        : const [Color(0xFFFFF4F5), Color(0xFFF0F7FF)],
-                  ),
+                  color: dark
+                   ? (donor ? const Color(0xFF39232B) : const Color(0xFF20364B))
+                   : pale,
                   border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha:.7)),
                 ),
                 child: Row(children: [
                   Container(
-                    width: 42, height: 42,
-                    decoration: BoxDecoration(color: _red.withValues(alpha:.12), borderRadius: BorderRadius.circular(14)),
-                    child: const Icon(Icons.favorite_rounded, color: _red, size: 23),
+                    width: 36, height: 36,
+                    decoration: BoxDecoration(color: _red.withValues(alpha:.12), borderRadius: BorderRadius.circular(11)),
+                    child: const Icon(Icons.favorite_rounded, color: _red, size: 20),
                   ),
                   const SizedBox(width: 12),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Setetes darah, harapan baru', style: GoogleFonts.fredoka(fontSize: 17, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
-                    const SizedBox(height: 3),
-                    Text('Temukan pendonor atau bantu seseorang mendapatkan darah yang dibutuhkan.', style: GoogleFonts.manrope(fontSize: 11.5, height: 1.4, fontWeight: FontWeight.w500, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                    Text('Setetes darah, harapan baru', style: GoogleFonts.fredoka(fontSize: 15.5, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
+                    const SizedBox(height: 2),
+                    Text('Temukan pendonor atau bantu seseorang mendapatkan darah yang dibutuhkan.', style: GoogleFonts.manrope(fontSize: 10.5, height: 1.3, fontWeight: FontWeight.w500, color: Theme.of(context).colorScheme.onSurfaceVariant)),
                   ])),
                 ]),
               ),
@@ -7610,19 +7599,19 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
                   onTap: _openKomdasGroup,
                   borderRadius: BorderRadius.circular(18),
                   child: Ink(
-                    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                     decoration: BoxDecoration(
                       color: const Color(0xFF25D366).withValues(alpha: Theme.of(context).brightness == Brightness.dark ? .15 : .09),
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(color: const Color(0xFF25D366).withValues(alpha:.35)),
                     ),
                     child: Row(children: [
-                      const FaIcon(FontAwesomeIcons.whatsapp, color: Color(0xFF25D366), size: 31),
+                      const FaIcon(FontAwesomeIcons.whatsapp, color: Color(0xFF25D366), size: 25),
                       const SizedBox(width: 12),
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('JOIN GRUP KOMDAS KALBAR', style: GoogleFonts.fredoka(fontSize: 15.5, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
+                        Text('JOIN GRUP KOMDAS KALBAR', style: GoogleFonts.fredoka(fontSize: 14, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
                         const SizedBox(height: 2),
-                        Text('Gabung komunitas donor dan informasi darah Kalbar', style: GoogleFonts.manrope(fontSize: 10.5, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                        Text('Gabung komunitas donor dan informasi darah Kalbar', style: GoogleFonts.manrope(fontSize: 9.5, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant)),
                       ])),
                       const Icon(Icons.open_in_new_rounded, color: Color(0xFF25D366), size: 19),
                     ]),
