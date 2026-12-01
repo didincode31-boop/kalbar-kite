@@ -7570,6 +7570,7 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final donors = _remoteForms.where((item) => item['type'] == 'Calon pendonor').toList();
     final requests = _remoteForms.where((item) => item['type'] == 'Permintaan darah').toList();
     return Scaffold(
@@ -7591,9 +7592,9 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
                 padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
-                  color: dark
-                   ? (donor ? const Color(0xFF39232B) : const Color(0xFF20364B))
-                   : pale,
+                  color: isDark
+                      ? const Color(0xFF302329)
+                      : const Color(0xFFFFF1F2),
                   border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha:.7)),
                 ),
                 child: Row(children: [
