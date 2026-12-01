@@ -720,6 +720,13 @@ void _handleNotificationData(Map<String, dynamic> data) {
 }
 
 
+String _formatBloodRequestDate(String raw) {
+  final date = DateTime.tryParse(raw);
+  if (date == null) return raw;
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  return '${date.day} ${months[date.month - 1]} ${date.year}';
+}
+
 Future<void> _submitBloodPostRemote(Map<String, String> form) async {
   final user = _auth.currentUser;
   if (user == null) throw Exception('Silakan masuk untuk mengirim formulir.');
@@ -735,6 +742,8 @@ Future<void> _submitBloodPostRemote(Map<String, String> form) async {
     'donor_location': form['donorLocation'] ?? '',
     'show_in_list': form['showInDonorList'] == 'true',
     'notes': form['note'] ?? '',
+    'diagnosis': form['diagnosis'] ?? '',
+    'requested_date': form['requestedDate'] ?? '',
     // Donor yang memilih tampil langsung dipublikasikan.
     // Permintaan darah dan donor privat tetap menunggu admin.
     'status': form['showInDonorList'] == 'true' ? 'approved' : 'pending',
@@ -798,6 +807,8 @@ Future<List<Map<String, String>>> _loadRemoteBloodPosts() async {
       'hospital': (item['hospital'] ?? '').toString(),
       'donorLocation': (item['donor_location'] ?? '').toString(),
       'note': (item['notes'] ?? '').toString(),
+      'diagnosis': (item['diagnosis'] ?? '').toString(),
+      'requestedDate': (item['requested_date'] ?? '').toString(),
       'showInDonorList': 'true',
     };
   }).toList();
@@ -1308,7 +1319,7 @@ class Store {
       final snap = await query.get().timeout(const Duration(seconds: 10));
       forms..clear()..addAll(snap.docs.map((doc) {
         final d=doc.data();
-        return <String,String>{'cloudId':doc.id,'type':d['post_type']=='donor'?'Calon pendonor':'Permintaan darah','name':(d['name']??'').toString(),'phone':(d['phone']??'').toString(),'blood':(d['blood_type']??'').toString(),'district':(d['district']??'').toString(),'hospital':(d['hospital']??'').toString(),'donorLocation':(d['donorLocation']??d['donor_location']??'').toString(),'place':(d['hospital']??d['district']??'').toString(),'note':(d['notes']??'').toString(),'showInDonorList':(d['show_in_list']??false).toString(),'status':(d['status']??'pending').toString(),'syncStatus':'synced'};
+        return <String,String>{'cloudId':doc.id,'type':d['post_type']=='donor'?'Calon pendonor':'Permintaan darah','name':(d['name']??'').toString(),'phone':(d['phone']??'').toString(),'blood':(d['blood_type']??'').toString(),'district':(d['district']??'').toString(),'hospital':(d['hospital']??'').toString(),'donorLocation':(d['donorLocation']??d['donor_location']??'').toString(),'place':(d['hospital']??d['district']??'').toString(),'note':(d['notes']??'').toString(),'diagnosis':(d['diagnosis']??'').toString(),'requestedDate':(d['requested_date']??'').toString(),'showInDonorList':(d['show_in_list']??false).toString(),'status':(d['status']??'pending').toString(),'syncStatus':'synced'};
       }));
     } catch (_) {}
 
@@ -7471,6 +7482,18 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
               Expanded(child: Text(donorLocation, style: GoogleFonts.fredoka(fontSize: 12.5, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant))),
             ]),
           ),
+          if (request && (item['requestedDate'] ?? '').trim().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 1, bottom: 2, left: 4),
+              child: Text('Dibutuhkan: ${_formatBloodRequestDate(item['requestedDate']!)}',
+                style: GoogleFonts.manrope(fontSize: 10.5, fontWeight: FontWeight.w700, color: _blue)),
+            ),
+          if (request && (item['diagnosis'] ?? '').trim().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 1, bottom: 2, left: 4),
+              child: Text('Diagnosa: ${item['diagnosis']}',
+                style: GoogleFonts.manrope(fontSize: 10.5, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            ),
           if ((item['note'] ?? '').trim().isNotEmpty) Padding(
             padding: const EdgeInsets.only(top: 1, bottom: 3, left: 4),
             child: Text(item['note']!, style: GoogleFonts.manrope(fontSize: 10.5, color: Theme.of(context).colorScheme.onSurfaceVariant)),
@@ -7759,6 +7782,8 @@ class _DonorFormState extends State<DonorForm> {
   final name = TextEditingController();
   final phone = TextEditingController();
   final note = TextEditingController();
+  final diagnosis = TextEditingController();
+  DateTime? requestedDate;
   String blood = 'O+';
   String district = '';
   String hospital = '';
@@ -7766,7 +7791,21 @@ class _DonorFormState extends State<DonorForm> {
   final types = const ['A+', 'A−', 'B+', 'B−', 'AB+', 'AB−', 'O+', 'O−'];
 
   @override
-  void dispose() { name.dispose(); phone.dispose(); note.dispose(); super.dispose(); }
+  void dispose() { name.dispose(); phone.dispose(); note.dispose(); diagnosis.dispose(); super.dispose(); }
+
+  Future<void> _pickRequestedDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: requestedDate ?? now,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: DateTime(now.year + 2),
+      helpText: 'Tanggal darah dibutuhkan',
+      cancelText: 'Batal',
+      confirmText: 'Pilih tanggal',
+    );
+    if (picked != null && mounted) setState(() => requestedDate = picked);
+  }
 
   Future<void> _pickDistrict() async {
     final options = Store.districtOptions;
@@ -7923,6 +7962,30 @@ class _DonorFormState extends State<DonorForm> {
         if (widget.request) ...[
           const SizedBox(height: 11),
           _selectionField(
+            label: 'Tanggal darah dibutuhkan',
+            value: requestedDate == null ? '' : _formatBloodRequestDate(requestedDate!.toIso8601String()),
+            icon: CupertinoIcons.calendar,
+            onTap: _pickRequestedDate,
+          ),
+          const SizedBox(height: 11),
+          TextField(
+            controller: diagnosis,
+            minLines: 2,
+            maxLines: 4,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              labelText: 'Diagnosa dokter',
+              hintText: 'Isi sesuai keterangan dokter',
+              alignLabelWithHint: true,
+              prefixIcon: const Padding(
+                padding: EdgeInsets.only(bottom: 30),
+                child: Icon(CupertinoIcons.doc_text),
+              ),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+          const SizedBox(height: 11),
+          _selectionField(
             label: 'Tempat donor darah (UTD / PMI)',
             value: donorLocation,
             icon: Icons.bloodtype_outlined,
@@ -7957,9 +8020,9 @@ class _DonorFormState extends State<DonorForm> {
           style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 13), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
           onPressed: () async {
             if ([name.text, phone.text, district].any((v) => v.trim().isEmpty) ||
-                (widget.request && (hospital.isEmpty || donorLocation.isEmpty))) {
+                (widget.request && (hospital.isEmpty || donorLocation.isEmpty || requestedDate == null || diagnosis.text.trim().isEmpty))) {
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.request
-                  ? 'Lengkapi nama, nomor kontak, kabupaten/kota, rumah sakit, dan unit donor darah (UTD/PMI).'
+                  ? 'Lengkapi nama, nomor kontak, kabupaten/kota, rumah sakit, unit donor, tanggal kebutuhan, dan diagnosa dokter.'
                   : 'Lengkapi nama, nomor kontak, dan kabupaten/kota.')));
               return;
             }
@@ -7968,6 +8031,8 @@ class _DonorFormState extends State<DonorForm> {
               'name': name.text.trim(), 'phone': phone.text.trim(),
               'blood': blood.replaceAll('−', '-'), 'district': district, 'hospital': hospital,
               'donorLocation': widget.request ? donorLocation : '',
+              'requestedDate': widget.request ? requestedDate!.toIso8601String().split('T').first : '',
+              'diagnosis': widget.request ? diagnosis.text.trim() : '',
               'place': widget.request ? hospital : district, 'note': note.text.trim(),
               'status': 'Menunggu', 'showInDonorList': showInDonorList.toString(), 'syncStatus': 'pending',
             };
