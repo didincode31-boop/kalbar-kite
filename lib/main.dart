@@ -7521,16 +7521,13 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
           width: double.infinity,
           child: _waveSurface(
           tint: request ? _red : _blue,
-          radius: 22,
+          radius: 16,
           borderColor: request ? const Color(0xFFFFD1D8) : const Color(0xFFC8E1FF),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 23),
-          gradient: Theme.of(context).brightness == Brightness.dark
-              ? const [Color(0xFF30232A), Color(0xFF241D24)]
-              : const [Color(0xFFFFFCFD), Color(0xFFFFF5F6)],
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
           child: Column(children: [
             SizedBox(
-              height: 65,
-              child: Icon(request ? Icons.water_drop_rounded : Icons.volunteer_activism_rounded, size: 54, color: color.withValues(alpha:.85)),
+              height: 42,
+              child: Icon(request ? Icons.water_drop_rounded : Icons.volunteer_activism_rounded, size: 36, color: color.withValues(alpha:.85)),
             ),
             const SizedBox(height: 7),
             Text(request ? 'Belum ada permintaan darah' : 'Belum ada pendonor',
