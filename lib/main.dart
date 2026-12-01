@@ -7345,10 +7345,10 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
             constraints: const BoxConstraints(minHeight: 112),
             padding: const EdgeInsets.fromLTRB(11, 10, 10, 9),
             decoration: BoxDecoration(
-              color: Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFF30252A)
-                      : const Color(0xFFFFF4F5),
-              borderRadius: BorderRadius.circular(20),
+              color: dark
+                  ? (donor ? const Color(0xFF39232B) : const Color(0xFF20364B))
+                  : pale,
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(color: color.withValues(alpha:.20)),
             ),
             child: Column(
@@ -7359,19 +7359,18 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
                   width: 36, height: 36,
                   decoration: BoxDecoration(
                     color: pale,
-                    borderRadius: BorderRadius.circular(15),
-                    boxShadow: [BoxShadow(color: color.withValues(alpha:.10), blurRadius: 10, offset: const Offset(0, 3))],
+                    borderRadius: BorderRadius.circular(11),
                   ),
                   child: Icon(donor ? Icons.volunteer_activism_rounded : Icons.bloodtype_rounded,
                     color: color, size: 21),
                 ),
-                const SizedBox(height: 9),
+                const SizedBox(height: 6),
                 Text(title, maxLines: 2, overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.fredoka(fontSize: 15, height: 1.08,
                     fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface)),
-                const SizedBox(height: 5),
-                Text(subtitle, maxLines: 3, overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(fontSize: 10.5, height: 1.25,
+                const SizedBox(height: 3),
+                Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.manrope(fontSize: 9.5, height: 1.2,
                     fontWeight: FontWeight.w500, color: theme.colorScheme.onSurfaceVariant)),
               ],
             ),
@@ -7433,7 +7432,7 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
                       ),
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 9),
             Expanded(child: _VerifiedDisplayName(
               uid: item['uid'] ?? item['ownerUid'] ?? '',
               name: name,
@@ -7447,38 +7446,38 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
               child: Text(blood, style: GoogleFonts.fredoka(fontSize: 14, fontWeight: FontWeight.w700, color: _red)),
             ),
           ]),
-          const SizedBox(height: 9),
+          const SizedBox(height: 5),
           if (district.isNotEmpty) Padding(
-            padding: const EdgeInsets.only(left: 8, bottom: 5),
+            padding: const EdgeInsets.only(left: 4, bottom: 2),
             child: Row(children: [
               const Icon(CupertinoIcons.location_solid, size: 16, color: Color(0xFF8792A5)),
-              const SizedBox(width: 12),
-              Expanded(child: Text(district, style: GoogleFonts.fredoka(fontSize: 15, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant))),
+              const SizedBox(width: 8),
+              Expanded(child: Text(district, style: GoogleFonts.fredoka(fontSize: 12.5, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant))),
             ]),
           ),
           if (hospital.isNotEmpty) Padding(
-            padding: const EdgeInsets.only(left: 8, bottom: 5),
+            padding: const EdgeInsets.only(left: 4, bottom: 2),
             child: Row(children: [
-              const Icon(Icons.local_hospital_rounded, size: 19, color: Color(0xFF8792A5)),
-              const SizedBox(width: 12),
-              Expanded(child: Text(hospital, style: GoogleFonts.fredoka(fontSize: 15, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant))),
+              const Icon(Icons.local_hospital_rounded, size: 16, color: Color(0xFF8792A5)),
+              const SizedBox(width: 8),
+              Expanded(child: Text(hospital, style: GoogleFonts.fredoka(fontSize: 12.5, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant))),
             ]),
           ),
           if (donorLocation.isNotEmpty) Padding(
-            padding: const EdgeInsets.only(left: 8, bottom: 5),
+            padding: const EdgeInsets.only(left: 4, bottom: 2),
             child: Row(children: [
-              const Icon(Icons.bloodtype_outlined, size: 19, color: Color(0xFF8792A5)),
-              const SizedBox(width: 12),
-              Expanded(child: Text(donorLocation, style: GoogleFonts.fredoka(fontSize: 15, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant))),
+              const Icon(Icons.bloodtype_outlined, size: 16, color: Color(0xFF8792A5)),
+              const SizedBox(width: 8),
+              Expanded(child: Text(donorLocation, style: GoogleFonts.fredoka(fontSize: 12.5, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant))),
             ]),
           ),
           if ((item['note'] ?? '').trim().isNotEmpty) Padding(
             padding: const EdgeInsets.only(top: 1, bottom: 3, left: 4),
             child: Text(item['note']!, style: GoogleFonts.manrope(fontSize: 10.5, color: Theme.of(context).colorScheme.onSurfaceVariant)),
           ),
-          const SizedBox(height: 7),
-          Divider(height: 1, thickness: 1, color: const Color(0xFFDCE3ED).withValues(alpha:.85)),
-          const SizedBox(height: 9),
+          const SizedBox(height: 3),
+          Divider(height: 1, thickness: 1, color: const Color(0xFFDCE3ED).withValues(alpha:.7)),
+          const SizedBox(height: 5),
           Row(children: [
             Expanded(child: OutlinedButton.icon(
               onPressed: place.isEmpty ? null : () => _openMap(place, district),
@@ -7489,7 +7488,7 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
                 backgroundColor: dark ? const Color(0xFF1D3449) : const Color(0xFFF0F8FF),
                 side: const BorderSide(color: Color(0xFF64B8FF), width: 1.1),
                 minimumSize: const Size(0, 34),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
             )),
             const SizedBox(width: 7),
@@ -7502,7 +7501,7 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
                 backgroundColor: dark ? const Color(0xFF42252D) : const Color(0xFFFFF1F2),
                 side: const BorderSide(color: Color(0xFFFF7B85), width: 1.1),
                 minimumSize: const Size(0, 34),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
             )),
           ]),
@@ -7651,10 +7650,10 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
                   padding: EdgeInsets.symmetric(vertical: 26),
                   child: Center(child: CircularProgressIndicator()),
                 ),
-              const SizedBox(height: 24),
-              _recordSection('Daftar Pendonor', donors, request: false),
-              const SizedBox(height: 25),
+              const SizedBox(height: 16),
               _recordSection('Permintaan Darah', requests, request: true),
+              const SizedBox(height: 16),
+              _recordSection('Daftar Pendonor', donors, request: false),
             ],
           ),
         ),
@@ -7957,8 +7956,8 @@ class _DonorFormState extends State<DonorForm> {
         const SizedBox(height: 11),
         TextField(controller: note, minLines: 3, maxLines: 5, decoration: const InputDecoration(labelText: 'Catatan tambahan (opsional)', alignLabelWithHint: true, prefixIcon: Padding(padding: EdgeInsets.only(bottom: 48), child: Icon(CupertinoIcons.doc_text)))),
         const SizedBox(height: 18),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 15), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
+        FilledButton(
+          style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 13), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
           onPressed: () async {
             if ([name.text, phone.text, district].any((v) => v.trim().isEmpty) ||
                 (widget.request && (hospital.isEmpty || donorLocation.isEmpty))) {
@@ -7992,8 +7991,7 @@ class _DonorFormState extends State<DonorForm> {
               actions: [FilledButton(onPressed: () { Navigator.pop(d); Navigator.pop(context); }, child: const Text('Selesai'))],
             ));
           },
-          icon: const Icon(Icons.send_outlined),
-          label: const Text('Kirim formulir'),
+          child: const Text('Kirim formulir'),
         ),
         const SizedBox(height: 10),
         const Text('Daftar pilihan rumah sakit disusun dari data terbuka. Periksa kembali nama dan lokasi rumah sakit sebelum mengirim permintaan.', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, height: 1.4, color: Colors.black54)),
