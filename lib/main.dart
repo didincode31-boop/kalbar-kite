@@ -6790,7 +6790,7 @@ class _QuranPageState extends State<QuranPage> {
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
                     leading: Container(
-                      width: 36, height: 36,
+                      width: 28, height: 28,
                       decoration: BoxDecoration(
                         color: dark ? const Color(0xFF353535) : const Color(0xFFF0F0F0),
                         borderRadius: BorderRadius.circular(12)),
@@ -7353,8 +7353,8 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
           onTap: onTap,
           borderRadius: BorderRadius.circular(20),
           child: Container(
-            constraints: const BoxConstraints(minHeight: 112),
-            padding: const EdgeInsets.fromLTRB(11, 10, 10, 9),
+            constraints: const BoxConstraints(minHeight: 88),
+            padding: const EdgeInsets.fromLTRB(9, 7, 8, 7),
             decoration: BoxDecoration(
               color: dark
                   ? (donor ? const Color(0xFF39232B) : const Color(0xFF20364B))
@@ -7377,11 +7377,11 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
                 ),
                 const SizedBox(height: 6),
                 Text(title, maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.fredoka(fontSize: 15, height: 1.08,
+                  style: GoogleFonts.fredoka(fontSize: 14, height: 1.08,
                     fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface)),
                 const SizedBox(height: 3),
                 Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(fontSize: 9.5, height: 1.2,
+                  style: GoogleFonts.manrope(fontSize: 9, height: 1.15,
                     fontWeight: FontWeight.w500, color: theme.colorScheme.onSurfaceVariant)),
               ],
             ),
@@ -7414,11 +7414,11 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
         tint: tint,
         radius: 16,
         borderColor: (request ? const Color(0xFFBBD8FF) : const Color(0xFFE8D8E8)),
-        padding: const EdgeInsets.fromLTRB(10, 9, 10, 8),
+        padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             SizedBox(
-              width: 40, height: 40,
+              width: 34, height: 34,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(15),
                 child: avatarUrl.startsWith('https://')
@@ -7443,7 +7443,7 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
                       ),
               ),
             ),
-            const SizedBox(width: 9),
+            const SizedBox(width: 7),
             Expanded(child: _VerifiedDisplayName(
               uid: item['uid'] ?? item['ownerUid'] ?? '',
               name: name,
@@ -7463,7 +7463,7 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
             child: Row(children: [
               const Icon(CupertinoIcons.location_solid, size: 16, color: Color(0xFF8792A5)),
               const SizedBox(width: 8),
-              Expanded(child: Text(district, style: GoogleFonts.fredoka(fontSize: 12.5, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant))),
+              Expanded(child: Text(district, style: GoogleFonts.fredoka(fontSize: 11.5, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant))),
             ]),
           ),
           if (hospital.isNotEmpty) Padding(
