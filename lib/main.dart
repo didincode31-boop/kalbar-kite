@@ -7483,7 +7483,7 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
             Expanded(child: OutlinedButton.icon(
               onPressed: place.isEmpty ? null : () => _openMap(place, district),
               icon: const Icon(CupertinoIcons.map, size: 17),
-              label: Text('Peta', style: GoogleFonts.fredoka(fontSize: 16, fontWeight: FontWeight.w600)),
+              label: Text('Peta', style: GoogleFonts.fredoka(fontSize: 13, fontWeight: FontWeight.w600)),
               style: OutlinedButton.styleFrom(
                 foregroundColor: _blue,
                 backgroundColor: dark ? const Color(0xFF1D3449) : const Color(0xFFF0F8FF),
@@ -7496,7 +7496,7 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
             Expanded(child: OutlinedButton.icon(
               onPressed: request ? null : () => _openDonorChat(item),
               icon: const Icon(CupertinoIcons.chat_bubble_text, size: 17),
-              label: Text('Hubungi', style: GoogleFonts.fredoka(fontSize: 16, fontWeight: FontWeight.w600)),
+              label: Text('Hubungi', style: GoogleFonts.fredoka(fontSize: 13, fontWeight: FontWeight.w600)),
               style: OutlinedButton.styleFrom(
                 foregroundColor: _red,
                 backgroundColor: dark ? const Color(0xFF42252D) : const Color(0xFFFFF1F2),
