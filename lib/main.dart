@@ -2691,9 +2691,14 @@ class ExplorePage extends StatelessWidget {
   void _openCategory(BuildContext context, String title, String description) {
     if (title == 'Wilayah') {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const HistoryPage()));
+    } else if (title.toLowerCase() == 'wisata') {
+      Navigator.push(context, MaterialPageRoute(
+        builder: (_) => WisataChooserPage(description: description),
+      ));
     } else {
       Navigator.push(context, MaterialPageRoute(
-        builder: (_) => ExploreCategoryPage(title: title, description: description)));
+        builder: (_) => ExploreCategoryPage(title: title, description: description),
+      ));
     }
   }
 
@@ -2704,7 +2709,7 @@ class ExplorePage extends StatelessWidget {
         'https://commons.wikimedia.org/wiki/Special:FilePath/Keraton_kesultanan_sambas_kalimantan_barat.jpg?width=900', CupertinoIcons.location_solid,
         const Color(0xFFEAF4FF), const Color(0xFF1478E8)),
       _ExploreCardData('Wisata', 'Destinasi alam dan budaya Kalbar',
-        'https://www.pesonaindo.com/wp-content/uploads/2016/04/P9203020.jpg', CupertinoIcons.camera_fill,
+        'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=900', CupertinoIcons.camera_fill,
         const Color(0xFFFFF3E3), const Color(0xFFF28A16)),
       _ExploreCardData('Kuliner', 'Makanan khas dari berbagai daerah',
         'https://image.popmama.com/post/20260512/upload_4a7fe54d554ab970173472ff8fa3aa73_2392ba97-ccfb-4c7e-b185-07b1eff66bbc.jpg', Icons.restaurant_menu,
@@ -2750,436 +2755,88 @@ class ExplorePage extends StatelessWidget {
         item['subtitle'] ?? '',
         item['imageUrl'] ?? '',
         iconMap[item['icon']] ?? CupertinoIcons.compass_fill,
-        colors.$1,
-        colors.$2,
+        colors.$1, colors.$2,
       );
     }).toList();
 
     return Container(
       color: Theme.of(context).scaffoldBackgroundColor,
       child: ListView(
-      padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
-      children: [
-        const KalbarLiveMap(height: 270),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
-          child: GridView.builder(
-            itemCount: cards.length,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 14,
-              mainAxisExtent: 108,
-            ),
-            itemBuilder: (context, index) {
-              final card = cards[index];
-              final dark = Theme.of(context).brightness == Brightness.dark;
-              final cardBackground = dark
-                  ? Color.lerp(card.background, const Color(0xFF171B24), .88)!
-                  : card.background;
-              final titleColor = Theme.of(context).colorScheme.onSurface;
-              return Material(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(24),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(24),
-                  onTap: () => _openCategory(context, card.title, card.description),
-                  child: Ink(
-                    decoration: BoxDecoration(
-                      color: cardBackground,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: dark ? Colors.white.withValues(alpha: .07) : Colors.transparent,
-                      ),
-                      gradient: LinearGradient(
-                        colors: [cardBackground, cardBackground.withValues(alpha: dark ? .94 : .82)],
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                      ),
-                    ),
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        // Semua kategori mendapat bidang foto yang sama lebar,
-                        // bukan hanya kartu Wilayah.
-                        final imageWidth = constraints.maxWidth * .46;
-                        return Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            Positioned(
-                              right: 0,
-                              top: 0,
-                              bottom: 0,
-                              width: imageWidth,
-                              child: ClipPath(
-                                clipper: _ExploreImageClipper(),
-                                child: CachedNetworkImage(
-                                  imageUrl: card.image,
-                                  fit: BoxFit.cover,
-                                  memCacheWidth: 720,
-                                  maxWidthDiskCache: 900,
-                                  filterQuality: FilterQuality.high,
-                                  fadeInDuration: const Duration(milliseconds: 180),
-                                  placeholder: (_, __) => Container(
-                                    color: card.accent.withValues(alpha: dark ? .20 : .12)),
-                                  errorWidget: (_, __, ___) => Container(
-                                    color: card.accent.withValues(alpha: dark ? .20 : .12),
-                                    child: Icon(card.icon, color: card.accent, size: 26)),
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              left: 10,
-                              right: imageWidth + 7,
-                              top: 0,
-                              bottom: 0,
-                              child: Row(
-                                children: [
-                                  Icon(card.icon, color: card.accent, size: 24),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment: Alignment.centerLeft,
-                                      child: Text(
-                                        card.title,
-                                        maxLines: 1,
-                                        softWrap: false,
-                                        style: GoogleFonts.fredoka(
-                                          fontSize: 16,
-                                          height: 1,
-                                          fontWeight: FontWeight.w700,
-                                          color: titleColor,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    ));
-  }
-}
-
-class _ExploreImageClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    return Path()
-      ..moveTo(size.width * .36, 0)
-      ..quadraticBezierTo(size.width * .12, size.height * .48, 0, size.height)
-      ..lineTo(size.width, size.height)
-      ..lineTo(size.width, 0)
-      ..close();
-  }
-
-  @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
-}
-
-class KalbarLiveMap extends StatelessWidget {
-  final double height;
-  const KalbarLiveMap({super.key, this.height = 205});
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Padding(
-      padding: EdgeInsets.zero,
-      child: Material(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.zero,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => Navigator.push(context,
-            MaterialPageRoute(builder: (_) => const ExploreMapPage())),
-          child: SizedBox(
-            height: height,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                IgnorePointer(
-                  child: MapLibreMap(
-                    styleString: dark
-                      ? 'https://tiles.openfreemap.org/styles/dark'
-                      : 'https://tiles.openfreemap.org/styles/liberty',
-                    initialCameraPosition: const CameraPosition(
-                      target: LatLng(0.25, 109.55),
-                      zoom: 7.1,
-                    ),
-                    compassEnabled: false,
-                    rotateGesturesEnabled: false,
-                    scrollGesturesEnabled: false,
-                    tiltGesturesEnabled: false,
-                    zoomGesturesEnabled: false,
-                    myLocationEnabled: false,
-                  ),
-                ),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                      colors: [
-                        (dark ? Colors.black : Colors.white).withValues(alpha: .92),
-                        (dark ? Colors.black : Colors.white).withValues(alpha: .40),
-                        Colors.transparent,
-                      ],
-                      stops: const [0, .48, 1],
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 24,
-                  right: 18,
-                  bottom: 24,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('Jelajahi Kalbar',
-                        style: GoogleFonts.fredoka(
-                          fontSize: 30,
-                          fontWeight: FontWeight.w700,
-                          color: dark ? Colors.white : const Color(0xFF101B39),
-                        )),
-                      const SizedBox(height: 3),
-                      Text('Peta hidup Kalimantan Barat • ketuk untuk membuka.',
-                        maxLines: 2,
-                        style: GoogleFonts.inter(
-                          fontSize: 15,
-                          height: 1.35,
-                          fontWeight: FontWeight.w600,
-                          color: dark ? Colors.white70 : const Color(0xFF555B6C),
-                        )),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  right: 13,
-                  bottom: 12,
-                  child: Icon(Icons.open_in_full_rounded,
-                    size: 17, color: dark ? Colors.white70 : Colors.black45),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class ExploreMapPage extends StatefulWidget {
-  const ExploreMapPage({super.key});
-
-  @override
-  State<ExploreMapPage> createState() => _ExploreMapPageState();
-}
-
-class _ExploreMapPageState extends State<ExploreMapPage> {
-  MapLibreMapController? _controller;
-  Position? _position;
-  bool _styleReady = false;
-  bool _dark = false;
-  bool _locating = false;
-  String _message = 'Menampilkan Tugu Khatulistiwa, Pontianak';
-
-  static const LatLng _kalbarCenter = LatLng(0.000919, 109.322389);
-  String get _style => _dark
-      ? 'https://tiles.openfreemap.org/styles/dark'
-      : 'https://tiles.openfreemap.org/styles/liberty';
-
-  @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
-  void dispose() {
-    _controller = null;
-    super.dispose();
-  }
-
-  void _onMapCreated(MapLibreMapController controller) {
-    _controller = controller;
-  }
-
-  Future<void> _onStyleLoaded() async {
-    _styleReady = true;
-    await _updateMarker();
-    if (_position == null) _locateDevice();
-  }
-
-  Future<void> _updateMarker() async {
-    final c = _controller;
-    if (!_styleReady || c == null || _position == null) return;
-    try {
-      await c.clearCircles();
-      await c.addCircle(CircleOptions(
-        geometry: LatLng(_position!.latitude, _position!.longitude),
-        circleRadius: 10,
-        circleColor: '#087CF0',
-        circleStrokeColor: '#FFFFFF',
-        circleStrokeWidth: 3,
-        circleOpacity: 1,
-      ));
-    } catch (_) {}
-  }
-
-  Future<void> _locateDevice() async {
-    if (_locating) return;
-    setState(() {
-      _locating = true;
-      _message = 'Mendeteksi lokasi perangkat…';
-    });
-    try {
-      final enabled = await Geolocator.isLocationServiceEnabled();
-      if (!enabled) {
-        if (mounted) setState(() {
-          _locating = false;
-          _message = 'GPS belum aktif • menampilkan peta Kalimantan Barat';
-        });
-        return;
-      }
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        if (mounted) setState(() {
-          _locating = false;
-          _message = 'Izin lokasi tidak tersedia • jelajahi peta secara manual';
-        });
-        return;
-      }
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 20),
-        ),
-      );
-      if (!mounted) return;
-      setState(() {
-        _position = position;
-        _locating = false;
-        _message = 'Lokasi perangkat saat ini';
-      });
-      await _updateMarker();
-      await _controller?.animateCamera(
-        CameraUpdate.newCameraPosition(CameraPosition(
-          target: LatLng(position.latitude, position.longitude),
-          zoom: 14,
-        )),
-        duration: const Duration(milliseconds: 700),
-      );
-    } catch (_) {
-      if (mounted) setState(() {
-        _locating = false;
-        _message = 'Lokasi tidak ditemukan • peta Kalbar tetap tersedia';
-      });
-    }
-  }
-
-  Widget _control(IconData icon, VoidCallback action, {String? tooltip}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: Theme.of(context).cardColor.withValues(alpha: .96),
-        elevation: 3,
-        borderRadius: BorderRadius.circular(15),
-        child: InkWell(
-          onTap: action,
-          borderRadius: BorderRadius.circular(15),
-          child: SizedBox(
-            width: 48,
-            height: 48,
-            child: Icon(icon, size: 22,
-              color: Theme.of(context).colorScheme.onSurface),
-          ),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Scaffold(
-      body: Stack(
+        padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
         children: [
-          Positioned.fill(
-            child: MapLibreMap(
-              key: ValueKey(_dark),
-              styleString: _style,
-              initialCameraPosition: const CameraPosition(
-                target: _kalbarCenter,
-                zoom: 14.2,
+          const KalbarLiveMap(height: 270),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+            child: GridView.builder(
+              itemCount: cards.length,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2, crossAxisSpacing: 12,
+                mainAxisSpacing: 14, mainAxisExtent: 108,
               ),
-              onMapCreated: _onMapCreated,
-              onStyleLoadedCallback: _onStyleLoaded,
-              compassEnabled: true,
-              rotateGesturesEnabled: true,
-              scrollGesturesEnabled: true,
-              tiltGesturesEnabled: false,
-              zoomGesturesEnabled: true,
-              myLocationEnabled: false,
-            ),
-          ),
-          Positioned(
-            top: MediaQuery.of(context).padding.top + 12,
-            left: 16,
-            child: Column(
-              children: [
-                _control(CupertinoIcons.arrow_left,
-                  () => Navigator.pop(context), tooltip: 'Kembali'),
-                _control(_dark ? CupertinoIcons.sun_max : CupertinoIcons.moon,
-                  () => setState(() => _dark = !_dark), tooltip: 'Tema peta'),
-                _control(_locating ? CupertinoIcons.hourglass : CupertinoIcons.location,
-                  _locateDevice, tooltip: 'Lokasi saya'),
-              ],
-            ),
-          ),
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: MediaQuery.of(context).padding.bottom + 16,
-            child: IgnorePointer(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                decoration: BoxDecoration(
-                  color: (dark ? const Color(0xFF17191E) : Colors.white)
-                    .withValues(alpha: .88),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: (dark ? Colors.white : Colors.black).withValues(alpha: .08)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('Jelajahi Kalbar',
-                      style: GoogleFonts.fredoka(
-                        fontSize: 18, fontWeight: FontWeight.w700,
-                        color: dark ? Colors.white : const Color(0xFF101B39))),
-                    Text(_message,
-                      style: GoogleFonts.inter(
-                        fontSize: 11, color: dark ? Colors.white70 : Colors.black54)),
-                  ],
-                ),
-              ),
+              itemBuilder: (context, index) {
+                final card = cards[index];
+                final dark = Theme.of(context).brightness == Brightness.dark;
+                final cardBackground = dark
+                    ? Color.lerp(card.background, const Color(0xFF171B24), .88)!
+                    : card.background;
+                final titleColor = Theme.of(context).colorScheme.onSurface;
+                return Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(24),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(24),
+                    onTap: () => _openCategory(context, card.title, card.description),
+                    child: Ink(
+                      decoration: BoxDecoration(
+                        color: cardBackground,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: dark ? Colors.white.withValues(alpha: .07) : Colors.transparent),
+                        gradient: LinearGradient(
+                          colors: [cardBackground, cardBackground.withValues(alpha: dark ? .94 : .82)],
+                          begin: Alignment.centerLeft, end: Alignment.centerRight),
+                      ),
+                      child: LayoutBuilder(builder: (context, constraints) {
+                        final imageWidth = constraints.maxWidth * .46;
+                        return Stack(fit: StackFit.expand, children: [
+                          Positioned(
+                            right: 0, top: 0, bottom: 0, width: imageWidth,
+                            child: ClipPath(
+                              clipper: _ExploreImageClipper(),
+                              child: CachedNetworkImage(
+                                imageUrl: card.image, fit: BoxFit.cover,
+                                memCacheWidth: 720, maxWidthDiskCache: 900,
+                                filterQuality: FilterQuality.high,
+                                fadeInDuration: const Duration(milliseconds: 180),
+                                placeholder: (_, __) => Container(
+                                  color: card.accent.withValues(alpha: dark ? .20 : .12)),
+                                errorWidget: (_, __, ___) => Container(
+                                  color: card.accent.withValues(alpha: dark ? .20 : .12),
+                                  child: Icon(card.icon, color: card.accent, size: 26)),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: 10, right: imageWidth + 7, top: 0, bottom: 0,
+                            child: Row(children: [
+                              Icon(card.icon, color: card.accent, size: 24),
+                              const SizedBox(width: 8),
+                              Expanded(child: FittedBox(
+                                fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+                                child: Text(card.title, maxLines: 1, softWrap: false,
+                                  style: GoogleFonts.fredoka(fontSize: 16, height: 1,
+                                    fontWeight: FontWeight.w700, color: titleColor)),
+                              )),
+                            ]),
+                          ),
+                        ]);
+                      }),
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ],
