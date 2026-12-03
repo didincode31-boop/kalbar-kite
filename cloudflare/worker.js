@@ -202,7 +202,21 @@ async function sendFcmNotification(project,sa,rows,title,body,imageUrl=""){
 }
 
 function json(data,status=200){return new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"strict-origin-when-cross-origin","x-frame-options":"DENY","permissions-policy":"camera=(), microphone=(), geolocation=()","cross-origin-resource-policy":"same-origin","strict-transport-security":"max-age=31536000; includeSubDomains"}})}
-async function handleApi(request,env){const requestUrl=new URL(request.url),origin=request.headers.get("origin"),fetchSite=request.headers.get("sec-fetch-site"),allowedMethods=new Set(["GET","POST","PATCH","DELETE"]);if(!allowedMethods.has(request.method))throw Object.assign(Error("Metode tidak diizinkan."),{status:405});if(origin&&origin!==requestUrl.origin)throw Object.assign(Error("Permintaan lintas-origin ditolak."),{status:403});if(fetchSite==="cross-site")throw Object.assign(Error("Permintaan lintas-situs ditolak."),{status:403});const contentLength=Number(request.headers.get("content-length")||0);if(contentLength>1048576)throw Object.assign(Error("Ukuran permintaan melebihi batas 1 MB."),{status:413});const project=env.FIREBASE_PROJECT_ID,sa=JSON.parse(env.FIREBASE_SERVICE_ACCOUNT||"{}");if(!project||sa.project_id!==project)throw Object.assign(Error("Konfigurasi Worker belum lengkap. Periksa FIREBASE_PROJECT_ID dan FIREBASE_SERVICE_ACCOUNT."),{status:503});const access=await getAccessToken(sa),url=new URL(request.url),path=url.pathname.replace(/^\/api\/?/,""),method=request.method;if(path==="social-notification"&&method==="POST")return await handleSocialNotification(request,env,project,access);const actor=await verifyAdmin(request,env,project,access);
+async function handleApi(request,env){const requestUrl=new URL(request.url),origin=request.headers.get("origin"),fetchSite=request.headers.get("sec-fetch-site"),allowedMethods=new Set(["GET","POST","PATCH","DELETE"]);if(!allowedMethods.has(request.method))throw Object.assign(Error("Metode tidak diizinkan."),{status:405});if(origin&&origin!==requestUrl.origin)throw Object.assign(Error("Permintaan lintas-origin ditolak."),{status:403});if(fetchSite==="cross-site")throw Object.assign(Error("Permintaan lintas-situs ditolak."),{status:403});const contentLength=Number(request.headers.get("content-length")||0);if(contentLength>1048576)throw Object.assign(Error("Ukuran permintaan melebihi batas 1 MB."),{status:413});const project=env.FIREBASE_PROJECT_ID,sa=JSON.parse(env.FIREBASE_SERVICE_ACCOUNT||"{}");if(!project||sa.project_id!==project)throw Object.assign(Error("Konfigurasi Worker belum lengkap. Periksa FIREBASE_PROJECT_ID dan FIREBASE_SERVICE_ACCOUNT."),{status:503});const access=await getAccessToken(sa),url=new URL(request.url),path=url.pathname.replace(/^\/api\/?/,""),method=request.method;if(path==="social-notification"&&method==="POST")return await handleSocialNotification(request,env,project,access);
+if(path==="tourism-places"&&method==="GET"){
+  const user=await verifyUser(request,env,project,access);
+  const category=String(url.searchParams.get("category")||"").trim();
+  if(!["alam","budaya"].includes(category))throw Object.assign(Error("Kategori wisata tidak valid."),{status:400});
+  const [rows,config]=await Promise.all([
+    query(project,access,"tourism_places",null,null,5000),
+    getDoc(project,access,"app_config","public")
+  ]);
+  const items=rows.filter(row=>row.data?.category===category&&row.data?.status==="published")
+    .map(row=>({id:row.id,...row.data}));
+  const tourismBanners=config?.tourismBanners||{};
+  return json({items,banner:tourismBanners[category]||null,authenticated:true});
+}
+const actor=await verifyAdmin(request,env,project,access);
 if(path==="me"&&method==="GET")return json({uid:actor.uid,email:actor.email,profile:actor.profile,isOwner:actor.uid===String(env.KALBAR_OWNER_UID||"")});
 if(path==="send-notification"&&method==="POST"){
   const body=await request.json(),title=String(body.title||"").trim(),messageBody=String(body.body||"").trim(),imageUrl=String(body.imageUrl||"").trim();
