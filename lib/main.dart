@@ -957,6 +957,7 @@ class Store {
 
 
   static String eventFallbackImageUrl = '';
+  static final Set<String> verifiedTourismCollections = <String>{'tourism_places'};
   static SharedPreferences? prefs;
   static Future<void> initialize() async {
     prefs = await SharedPreferences.getInstance();
