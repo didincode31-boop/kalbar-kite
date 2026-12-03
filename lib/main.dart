@@ -2673,7 +2673,21 @@ class ContributePage extends StatelessWidget {
   ]);
 }
 
-class ExplorePage extends StatelessWidget {
+class _ExploreImageClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    return Path()
+      ..moveTo(size.width * .36, 0)
+      ..quadraticBezierTo(size.width * .12, size.height * .48, 0, size.height)
+      ..lineTo(size.width, size.height)
+      ..lineTo(size.width, 0)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+}
+\n\nclass ExplorePage extends StatelessWidget {
   const ExplorePage({super.key});
 
   void _openCategory(BuildContext context, String title, String description) {
@@ -2752,7 +2766,42 @@ class ExplorePage extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
         children: [
-          const KalbarLiveMap(height: 270),
+          Container(
+            height: 190,
+            margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: const LinearGradient(
+                colors: [Color(0xFF0C5634), Color(0xFF6A9B55)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+            child: Stack(
+              children: [
+                Positioned(
+                  right: 12, bottom: 8,
+                  child: Icon(Icons.landscape_rounded,
+                    size: 126, color: Colors.white.withValues(alpha: .18)),
+                ),
+                const Padding(
+                  padding: EdgeInsets.all(22),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text('Jelajahi Kalimantan Barat',
+                        style: TextStyle(color: Colors.white,
+                          fontSize: 23, fontWeight: FontWeight.w800)),
+                      SizedBox(height: 8),
+                      Text('Temukan tempat, cerita, dan budaya di sekitarmu.',
+                        style: TextStyle(color: Colors.white70, fontSize: 14)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
             child: GridView.builder(
