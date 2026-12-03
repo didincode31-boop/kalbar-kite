@@ -2997,10 +2997,40 @@ class _WisataListPageState extends State<WisataListPage> {
       <String, String>{'title': 'Jelajahi Keindahan $heading',
         'subtitle': 'Temukan destinasi $heading terbaik di sekitarmu.', 'imageUrl': ''};
 
+  Future<List<Map<String, dynamic>>>? _placesFuture;
+
   @override
   void initState() {
     super.initState();
     _loadFavorites();
+    _placesFuture = _loadPlaces();
+  }
+
+  Future<List<Map<String, dynamic>>> _loadPlaces() async {
+    final user = _auth.currentUser;
+    if (user == null) throw StateError('Silakan masuk kembali untuk memuat wisata.');
+    final token = await user.getIdToken();
+    if (token == null || token.isEmpty) throw StateError('Sesi login tidak valid. Masuk kembali.');
+    final uri = Uri.parse('https://kalbarkite.dcxcomunity.my.id/api/tourism-places')
+        .replace(queryParameters: {'category': widget.category});
+    final response = await http.get(uri, headers: {'Authorization': 'Bearer $token'})
+        .timeout(const Duration(seconds: 20));
+    final payload = jsonDecode(response.body);
+    if (response.statusCode != 200) {
+      final message = payload is Map ? (payload['error'] ?? 'Gagal mengambil data wisata') : 'Gagal mengambil data wisata';
+      throw StateError(message.toString());
+    }
+    if (payload is! Map || payload['items'] is! List) {
+      throw StateError('Format data wisata dari server tidak valid.');
+    }
+    return (payload['items'] as List)
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
+  Future<void> _refreshPlaces() async {
+    setState(() => _placesFuture = _loadPlaces());
   }
 
   Future<void> _loadFavorites() async {
@@ -3032,10 +3062,6 @@ class _WisataListPageState extends State<WisataListPage> {
     final subtitle = banner['subtitle']?.trim().isNotEmpty == true
         ? banner['subtitle']! : 'Temukan destinasi wisata terbaik di sekitarmu.';
     final imageUrl = (banner['imageUrl'] ?? '').trim();
-    final categoryQuery = _db.collection('tourism_places')
-        .where('category', isEqualTo: widget.category)
-        .where('status', isEqualTo: 'published');
-
     return Scaffold(
       backgroundColor: dark ? const Color(0xFF101510) : Colors.white,
       appBar: AppBar(
@@ -3063,17 +3089,22 @@ class _WisataListPageState extends State<WisataListPage> {
           ),
         ],
       ),
-      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: categoryQuery.snapshots(),
+      body: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _placesFuture,
         builder: (context, snapshot) {
-          final places = (snapshot.data?.docs ?? []).map((doc) {
-            return <String, dynamic>{'id': doc.id, ...doc.data()};
-          }).where((item) {
+          final places = (snapshot.data ?? <Map<String, dynamic>>[]).where((item) {
             final name = (item['name'] ?? '').toString().toLowerCase();
             final location = (item['location'] ?? '').toString().toLowerCase();
             final matchesSearch = search.isEmpty || name.contains(search) || location.contains(search);
             final subtype = _subtype(item);
-            final matchesFilter = filter == 'Semua' || subtype == filter.toLowerCase();
+            const subtypeAliases = {
+              'Air Terjun': ['waterfall', 'air terjun'],
+              'Gunung': ['mountain', 'gunung'],
+              'Danau': ['lake', 'danau'],
+              'Hutan': ['forest', 'hutan'],
+            };
+            final matchesFilter = filter == 'Semua' ||
+                (subtypeAliases[filter]?.contains(subtype) ?? false);
             return matchesSearch && matchesFilter;
           }).toList()
             ..sort((a, b) {
@@ -3114,44 +3145,75 @@ class _WisataListPageState extends State<WisataListPage> {
               const SizedBox(height: 18),
               Container(
                 height: 54,
-                decoration: BoxDecoration(border: Border.all(color: const Color(0xFFBFC4C0)),
-                  borderRadius: BorderRadius.circular(30)),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  border: Border.all(color: const Color(0xFFBFC4C0), width: 1),
+                  borderRadius: BorderRadius.circular(30),
+                ),
                 child: Row(children: [
                   const Padding(padding: EdgeInsets.symmetric(horizontal: 16),
-                    child: Icon(Icons.search_rounded, color: Color(0xFF333333), size: 27)),
+                    child: Icon(Icons.search_rounded, color: Color(0xFF333333), size: 25)),
                   Expanded(child: TextField(
                     controller: searchController,
                     onChanged: (value) => setState(() => search = value.trim().toLowerCase()),
                     decoration: const InputDecoration(
-                      hintText: 'Cari wisata alam...', border: InputBorder.none, isDense: true),
+                      hintText: 'Cari wisata alam...',
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      disabledBorder: InputBorder.none,
+                      errorBorder: InputBorder.none,
+                      focusedErrorBorder: InputBorder.none,
+                      isDense: true,
+                      filled: false,
+                      contentPadding: EdgeInsets.zero,
+                    ),
                   )),
+                  if (search.isNotEmpty)
+                    IconButton(
+                      tooltip: 'Hapus pencarian',
+                      onPressed: () {
+                        searchController.clear();
+                        setState(() => search = '');
+                      },
+                      icon: const Icon(Icons.close_rounded, size: 19),
+                    ),
                 ]),
               ),
               const SizedBox(height: 18),
               if (widget.category == 'alam')
-                SizedBox(height: 74, child: ListView.separated(
-                  scrollDirection: Axis.horizontal, itemCount: chipFilters.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 14),
-                  itemBuilder: (context, index) {
-                    final item = chipFilters[index];
-                    const icons = [Icons.landscape_rounded, Icons.waterfall_chart_rounded,
-                      Icons.terrain_rounded, Icons.water_rounded, Icons.forest_rounded];
-                    final selected = filter == item;
-                    return InkWell(
-                      onTap: () => setState(() => filter = item),
-                      child: SizedBox(width: 76, child: Column(children: [
-                        Icon(icons[index], size: 29, color: green),
-                        const SizedBox(height: 5),
-                        Text(item, maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 11, fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-                            color: selected ? green : Theme.of(context).colorScheme.onSurface)),
-                        const SizedBox(height: 5),
-                        if (selected) Container(width: 60, height: 3,
-                          decoration: BoxDecoration(color: green, borderRadius: BorderRadius.circular(4))),
-                      ])),
-                    );
-                  },
-                ))
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: chipFilters.asMap().entries.map((entry) {
+                      final index = entry.key;
+                      final item = entry.value;
+                      const icons = [Icons.landscape_rounded, Icons.waterfall_chart_rounded,
+                        Icons.terrain_rounded, Icons.water_rounded, Icons.forest_rounded];
+                      final selected = filter == item;
+                      return Expanded(child: InkWell(
+                        onTap: () => setState(() => filter = item),
+                        borderRadius: BorderRadius.circular(12),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 3),
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(icons[index], size: 27, color: green),
+                            const SizedBox(height: 5),
+                            FittedBox(fit: BoxFit.scaleDown, child: Text(item,
+                              maxLines: 1, style: TextStyle(fontSize: 10.5,
+                                fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                                color: selected ? green : Theme.of(context).colorScheme.onSurface))),
+                            const SizedBox(height: 5),
+                            Container(height: 3, width: selected ? 34 : 0,
+                              decoration: BoxDecoration(color: green, borderRadius: BorderRadius.circular(4))),
+                          ]),
+                        ),
+                      ));
+                    }).toList(),
+                  ),
+                )
               else
                 const SizedBox(height: 12),
               const SizedBox(height: 16),
@@ -3164,10 +3226,22 @@ class _WisataListPageState extends State<WisataListPage> {
               if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData)
                 const Padding(padding: EdgeInsets.all(28), child: Center(child: CircularProgressIndicator()))
               else if (snapshot.hasError)
-                Padding(padding: const EdgeInsets.all(20), child: Text('Gagal memuat wisata: ${snapshot.error}'))
+                Padding(padding: const EdgeInsets.all(20), child: Column(children: [
+                  const Icon(Icons.cloud_off_rounded, size: 34, color: Colors.orange),
+                  const SizedBox(height: 8),
+                  Text('Gagal memuat wisata: ${snapshot.error}', textAlign: TextAlign.center),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(onPressed: _refreshPlaces,
+                    icon: const Icon(Icons.refresh_rounded), label: const Text('Coba lagi')),
+                ]))
               else if (places.isEmpty)
-                const Padding(padding: EdgeInsets.symmetric(vertical: 28),
-                  child: Center(child: Text('Belum ada destinasi aktif. Admin dapat menambahkan data melalui Web Worker.')))
+                Padding(padding: const EdgeInsets.symmetric(vertical: 28),
+                  child: Center(child: Column(children: [
+                    const Text('Belum ada destinasi aktif. Admin dapat menambahkan data melalui Web Worker.'),
+                    const SizedBox(height: 10),
+                    TextButton.icon(onPressed: _refreshPlaces,
+                      icon: const Icon(Icons.refresh_rounded), label: const Text('Muat ulang')),
+                  ])))
               else
                 ...places.map((place) => _tourismPlaceCard(context, place)),
             ],
