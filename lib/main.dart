@@ -2768,42 +2768,7 @@ class ExplorePage extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
         children: [
-          Container(
-            height: 190,
-            margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              gradient: const LinearGradient(
-                colors: [Color(0xFF0C5634), Color(0xFF6A9B55)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-            child: Stack(
-              children: [
-                Positioned(
-                  right: 12, bottom: 8,
-                  child: Icon(Icons.landscape_rounded,
-                    size: 126, color: Colors.white.withValues(alpha: .18)),
-                ),
-                const Padding(
-                  padding: EdgeInsets.all(22),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text('Jelajahi Kalimantan Barat',
-                        style: TextStyle(color: Colors.white,
-                          fontSize: 23, fontWeight: FontWeight.w800)),
-                      SizedBox(height: 8),
-                      Text('Temukan tempat, cerita, dan budaya di sekitarmu.',
-                        style: TextStyle(color: Colors.white70, fontSize: 14)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const KalbarLiveMap(height: 270),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
             child: GridView.builder(
@@ -2883,6 +2848,307 @@ class ExplorePage extends StatelessWidget {
     );
   }
 }
+
+class KalbarLiveMap extends StatelessWidget {
+  final double height;
+  const KalbarLiveMap({super.key, this.height = 205});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: EdgeInsets.zero,
+      child: Material(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.zero,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => Navigator.push(context,
+            MaterialPageRoute(builder: (_) => const ExploreMapPage())),
+          child: SizedBox(
+            height: height,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                IgnorePointer(
+                  child: MapLibreMap(
+                    styleString: dark
+                      ? 'https://tiles.openfreemap.org/styles/dark'
+                      : 'https://tiles.openfreemap.org/styles/liberty',
+                    initialCameraPosition: const CameraPosition(
+                      target: LatLng(0.25, 109.55),
+                      zoom: 7.1,
+                    ),
+                    compassEnabled: false,
+                    rotateGesturesEnabled: false,
+                    scrollGesturesEnabled: false,
+                    tiltGesturesEnabled: false,
+                    zoomGesturesEnabled: false,
+                    myLocationEnabled: false,
+                  ),
+                ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.bottomCenter,
+                      end: Alignment.topCenter,
+                      colors: [
+                        (dark ? Colors.black : Colors.white).withValues(alpha: .92),
+                        (dark ? Colors.black : Colors.white).withValues(alpha: .40),
+                        Colors.transparent,
+                      ],
+                      stops: const [0, .48, 1],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 24,
+                  right: 18,
+                  bottom: 24,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('Jelajahi Kalbar',
+                        style: GoogleFonts.fredoka(
+                          fontSize: 30,
+                          fontWeight: FontWeight.w700,
+                          color: dark ? Colors.white : const Color(0xFF101B39),
+                        )),
+                      const SizedBox(height: 3),
+                      Text('Peta hidup Kalimantan Barat • ketuk untuk membuka.',
+                        maxLines: 2,
+                        style: GoogleFonts.inter(
+                          fontSize: 15,
+                          height: 1.35,
+                          fontWeight: FontWeight.w600,
+                          color: dark ? Colors.white70 : const Color(0xFF555B6C),
+                        )),
+                    ],
+                  ),
+                ),
+                Positioned(
+                  right: 13,
+                  bottom: 12,
+                  child: Icon(Icons.open_in_full_rounded,
+                    size: 17, color: dark ? Colors.white70 : Colors.black45),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ExploreMapPage extends StatefulWidget {
+  const ExploreMapPage({super.key});
+
+  @override
+  State<ExploreMapPage> createState() => _ExploreMapPageState();
+}
+
+class _ExploreMapPageState extends State<ExploreMapPage> {
+  MapLibreMapController? _controller;
+  Position? _position;
+  bool _styleReady = false;
+  bool _dark = false;
+  bool _locating = false;
+  String _message = 'Menampilkan Tugu Khatulistiwa, Pontianak';
+
+  static const LatLng _kalbarCenter = LatLng(0.000919, 109.322389);
+  String get _style => _dark
+      ? 'https://tiles.openfreemap.org/styles/dark'
+      : 'https://tiles.openfreemap.org/styles/liberty';
+
+  @override
+  void initState() {
+    super.initState();
+  }
+
+  @override
+  void dispose() {
+    _controller = null;
+    super.dispose();
+  }
+
+  void _onMapCreated(MapLibreMapController controller) {
+    _controller = controller;
+  }
+
+  Future<void> _onStyleLoaded() async {
+    _styleReady = true;
+    await _updateMarker();
+    if (_position == null) _locateDevice();
+  }
+
+  Future<void> _updateMarker() async {
+    final c = _controller;
+    if (!_styleReady || c == null || _position == null) return;
+    try {
+      await c.clearCircles();
+      await c.addCircle(CircleOptions(
+        geometry: LatLng(_position!.latitude, _position!.longitude),
+        circleRadius: 10,
+        circleColor: '#087CF0',
+        circleStrokeColor: '#FFFFFF',
+        circleStrokeWidth: 3,
+        circleOpacity: 1,
+      ));
+    } catch (_) {}
+  }
+
+  Future<void> _locateDevice() async {
+    if (_locating) return;
+    setState(() {
+      _locating = true;
+      _message = 'Mendeteksi lokasi perangkat…';
+    });
+    try {
+      final enabled = await Geolocator.isLocationServiceEnabled();
+      if (!enabled) {
+        if (mounted) setState(() {
+          _locating = false;
+          _message = 'GPS belum aktif • menampilkan peta Kalimantan Barat';
+        });
+        return;
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        if (mounted) setState(() {
+          _locating = false;
+          _message = 'Izin lokasi tidak tersedia • jelajahi peta secara manual';
+        });
+        return;
+      }
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 20),
+        ),
+      );
+      if (!mounted) return;
+      setState(() {
+        _position = position;
+        _locating = false;
+        _message = 'Lokasi perangkat saat ini';
+      });
+      await _updateMarker();
+      await _controller?.animateCamera(
+        CameraUpdate.newCameraPosition(CameraPosition(
+          target: LatLng(position.latitude, position.longitude),
+          zoom: 14,
+        )),
+        duration: const Duration(milliseconds: 700),
+      );
+    } catch (_) {
+      if (mounted) setState(() {
+        _locating = false;
+        _message = 'Lokasi tidak ditemukan • peta Kalbar tetap tersedia';
+      });
+    }
+  }
+
+  Widget _control(IconData icon, VoidCallback action, {String? tooltip}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: Theme.of(context).cardColor.withValues(alpha: .96),
+        elevation: 3,
+        borderRadius: BorderRadius.circular(15),
+        child: InkWell(
+          onTap: action,
+          borderRadius: BorderRadius.circular(15),
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Icon(icon, size: 22,
+              color: Theme.of(context).colorScheme.onSurface),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Scaffold(
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: MapLibreMap(
+              key: ValueKey(_dark),
+              styleString: _style,
+              initialCameraPosition: const CameraPosition(
+                target: _kalbarCenter,
+                zoom: 14.2,
+              ),
+              onMapCreated: _onMapCreated,
+              onStyleLoadedCallback: _onStyleLoaded,
+              compassEnabled: true,
+              rotateGesturesEnabled: true,
+              scrollGesturesEnabled: true,
+              tiltGesturesEnabled: false,
+              zoomGesturesEnabled: true,
+              myLocationEnabled: false,
+            ),
+          ),
+          Positioned(
+            top: MediaQuery.of(context).padding.top + 12,
+            left: 16,
+            child: Column(
+              children: [
+                _control(CupertinoIcons.arrow_left,
+                  () => Navigator.pop(context), tooltip: 'Kembali'),
+                _control(_dark ? CupertinoIcons.sun_max : CupertinoIcons.moon,
+                  () => setState(() => _dark = !_dark), tooltip: 'Tema peta'),
+                _control(_locating ? CupertinoIcons.hourglass : CupertinoIcons.location,
+                  _locateDevice, tooltip: 'Lokasi saya'),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: MediaQuery.of(context).padding.bottom + 16,
+            child: IgnorePointer(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                decoration: BoxDecoration(
+                  color: (dark ? const Color(0xFF17191E) : Colors.white)
+                    .withValues(alpha: .88),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: (dark ? Colors.white : Colors.black).withValues(alpha: .08)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Jelajahi Kalbar',
+                      style: GoogleFonts.fredoka(
+                        fontSize: 18, fontWeight: FontWeight.w700,
+                        color: dark ? Colors.white : const Color(0xFF101B39))),
+                    Text(_message,
+                      style: GoogleFonts.inter(
+                        fontSize: 11, color: dark ? Colors.white70 : Colors.black54)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 
 class _ExploreCardData {
   final String title, description, image;
