@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, kalbar-kite-profile-follow-ui, integrate/social-notification-flutter]
+    branches: [main, kalbar-kite-profile-follow-ui, integrate/social-notification-flutter, feature/wisata-alam-budaya]
 
 permissions:
   contents: read
