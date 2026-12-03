@@ -203,6 +203,14 @@ async function sendFcmNotification(project,sa,rows,title,body,imageUrl=""){
 
 function json(data,status=200){return new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"strict-origin-when-cross-origin","x-frame-options":"DENY","permissions-policy":"camera=(), microphone=(), geolocation=()","cross-origin-resource-policy":"same-origin","strict-transport-security":"max-age=31536000; includeSubDomains"}})}
 async function handleApi(request,env){const requestUrl=new URL(request.url),origin=request.headers.get("origin"),fetchSite=request.headers.get("sec-fetch-site"),allowedMethods=new Set(["GET","POST","PATCH","DELETE"]);if(!allowedMethods.has(request.method))throw Object.assign(Error("Metode tidak diizinkan."),{status:405});if(origin&&origin!==requestUrl.origin)throw Object.assign(Error("Permintaan lintas-origin ditolak."),{status:403});if(fetchSite==="cross-site")throw Object.assign(Error("Permintaan lintas-situs ditolak."),{status:403});const contentLength=Number(request.headers.get("content-length")||0);if(contentLength>1048576)throw Object.assign(Error("Ukuran permintaan melebihi batas 1 MB."),{status:413});const project=env.FIREBASE_PROJECT_ID,sa=JSON.parse(env.FIREBASE_SERVICE_ACCOUNT||"{}");if(!project||sa.project_id!==project)throw Object.assign(Error("Konfigurasi Worker belum lengkap. Periksa FIREBASE_PROJECT_ID dan FIREBASE_SERVICE_ACCOUNT."),{status:503});const access=await getAccessToken(sa),url=new URL(request.url),path=url.pathname.replace(/^\/api\/?/,""),method=request.method;if(path==="social-notification"&&method==="POST")return await handleSocialNotification(request,env,project,access);
+
+if(path==="tourism-google-photo"&&method==="GET"){
+  const photoName=String(url.searchParams.get("name")||"");
+  if(!env.GOOGLE_MAPS_API_KEY||!photoName.startsWith("places/")||!photoName.includes("/photos/"))return new Response("Not found",{status:404});
+  const response=await fetch("https://places.googleapis.com/v1/"+photoName+"/media?maxWidthPx=1200&key="+encodeURIComponent(env.GOOGLE_MAPS_API_KEY),{redirect:"follow"});
+  if(!response.ok)return new Response("Google photo unavailable",{status:502});
+  return new Response(response.body,{headers:{"content-type":response.headers.get("content-type")||"image/jpeg","cache-control":"public, max-age=86400","x-content-type-options":"nosniff"}});
+}
 if(path==="tourism-places"&&method==="GET"){
   const user=await verifyUser(request,env,project,access);
   const category=String(url.searchParams.get("category")||"").trim();
@@ -218,6 +226,28 @@ if(path==="tourism-places"&&method==="GET"){
 }
 const actor=await verifyAdmin(request,env,project,access);
 if(path==="me"&&method==="GET")return json({uid:actor.uid,email:actor.email,profile:actor.profile,isOwner:actor.uid===String(env.KALBAR_OWNER_UID||"")});
+if(path==="tourism-google-details"&&method==="GET"){
+  const placeId=String(url.searchParams.get("placeId")||"").trim();
+  if(!placeId||placeId.length>300)throw Object.assign(Error("Google Place ID tidak valid."),{status:400});
+  if(!env.GOOGLE_MAPS_API_KEY)return json({configured:false,message:"Tambahkan GOOGLE_MAPS_API_KEY pada Cloudflare Worker Secrets untuk mengaktifkan data Google Maps."});
+  const response=await fetch("https://places.googleapis.com/v1/places/"+encodeURIComponent(placeId),{
+    headers:{"X-Goog-Api-Key":env.GOOGLE_MAPS_API_KEY,"X-Goog-FieldMask":"id,displayName,formattedAddress,rating,userRatingCount,googleMapsUri,photos,location"}
+  });
+  const place=await response.json().catch(()=>({}));
+  if(!response.ok)throw Object.assign(Error(place.error?.message||"Google Places gagal mengambil detail lokasi."),{status:502});
+  const photoName=String(place.photos?.[0]?.name||"");
+  const imageUrl=photoName?new URL("/api/tourism-google-photo?name="+encodeURIComponent(photoName),url.origin).toString():"";
+  return json({configured:true,place:{
+    googlePlaceId:place.id||placeId,name:place.displayName?.text||"",
+    location:place.formattedAddress||"",
+    rating:typeof place.rating==="number"?place.rating:null,
+    reviewCount:typeof place.userRatingCount==="number"?place.userRatingCount:null,
+    mapsUrl:place.googleMapsUri||"",imageUrl,
+    latitude:place.location?.latitude??null,longitude:place.location?.longitude??null,
+    sourceName:"Google Maps",sourceUrl:place.googleMapsUri||""
+  }});
+}
+
 if(path==="send-notification"&&method==="POST"){
   const body=await request.json(),title=String(body.title||"").trim(),messageBody=String(body.body||"").trim(),imageUrl=String(body.imageUrl||"").trim();
   if(!title||!messageBody)throw Object.assign(Error("Judul dan isi notifikasi wajib diisi."),{status:400});
