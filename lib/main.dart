@@ -955,6 +955,11 @@ class Store {
     'budaya': {'title': 'Jelajahi Kekayaan Budaya', 'subtitle': 'Temukan warisan budaya Kalimantan Barat.', 'imageUrl': ''},
   };
 
+  static final Map<String, Map<String, String>> tourismBanners = <String, Map<String, String>>{
+    'alam': {'title': 'Jelajahi Keindahan Alam', 'subtitle': 'Temukan destinasi wisata alam terbaik di sekitarmu.', 'imageUrl': ''},
+    'budaya': {'title': 'Jelajahi Kekayaan Budaya', 'subtitle': 'Temukan warisan budaya Kalimantan Barat.', 'imageUrl': ''},
+  };
+
   static String eventFallbackImageUrl = '';
   static SharedPreferences? prefs;
   static Future<void> initialize() async {
@@ -1073,6 +1078,20 @@ class Store {
             ..addAll(configuredSlides);
         }
         eventFallbackImageUrl = (d['eventFallbackImageUrl'] ?? '').toString().trim();
+
+        final rawTourismBanners = d['tourismBanners'];
+        if (rawTourismBanners is Map) {
+          for (final type in ['alam', 'budaya']) {
+            final value = rawTourismBanners[type];
+            if (value is Map) {
+              tourismBanners[type] = {
+                'title': (value['title'] ?? tourismBanners[type]?['title'] ?? '').toString(),
+                'subtitle': (value['subtitle'] ?? tourismBanners[type]?['subtitle'] ?? '').toString(),
+                'imageUrl': _normalizeImageUrl((value['imageUrl'] ?? '').toString()),
+              };
+            }
+          }
+        }
 
         final rawTourismBanners = d['tourismBanners'];
         if (rawTourismBanners is Map) {
