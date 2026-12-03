@@ -3599,29 +3599,68 @@ class WisataDetailPage extends StatelessWidget {
     final name = (place['name'] ?? 'Destinasi wisata').toString();
     final image = (place['imageUrl'] ?? '').toString();
     final description = (place['description'] ?? '').toString();
-    final mapsUrl = (place['mapsUrl'] ?? '').toString();
+    final location = (place['location'] ?? 'Kalimantan Barat').toString();
+    final mapsUrl = (place['mapsUrl'] ?? '').toString().trim().isNotEmpty
+        ? (place['mapsUrl'] ?? '').toString()
+        : 'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent('$name $location')}';
+    final rating = place['rating'];
+    final reviewCount = place['reviewCount'];
+    final latitude = place['latitude'];
+    final longitude = place['longitude'];
+    final hasCoordinates = latitude is num && longitude is num;
     return Scaffold(
       appBar: AppBar(title: Text(name)),
       body: ListView(padding: const EdgeInsets.all(18), children: [
         if (image.isNotEmpty) ClipRRect(borderRadius: BorderRadius.circular(18),
-          child: CachedNetworkImage(imageUrl: image, height: 230, fit: BoxFit.cover)),
+          child: CachedNetworkImage(imageUrl: image, height: 230, fit: BoxFit.cover,
+            errorWidget: (_, __, ___) => Container(height: 180,
+              color: const Color(0xFFE4EFE4),
+              child: const Icon(Icons.landscape_rounded, color: Color(0xFF176B37), size: 58)))),
         const SizedBox(height: 14),
         Text(name, style: GoogleFonts.fredoka(fontSize: 25, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
-        Text((place['location'] ?? 'Kalimantan Barat').toString(),
-          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        Text(location, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        if (rating is num) ...[
+          const SizedBox(height: 10),
+          Row(children: [
+            const Icon(Icons.star_rounded, color: Color(0xFF79A916), size: 22),
+            const SizedBox(width: 5),
+            Text(rating.toStringAsFixed(1), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            if (reviewCount is num) ...[
+              const SizedBox(width: 7),
+              Text('(${reviewCount.toInt()} ulasan)',
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            ],
+            if ((place['sourceName'] ?? '').toString() == 'Google Maps') ...[
+              const SizedBox(width: 8),
+              const Text('Google Maps', style: TextStyle(fontSize: 11, color: Colors.grey)),
+            ],
+          ]),
+        ],
         if (description.isNotEmpty) ...[
           const SizedBox(height: 14), Text(description, style: const TextStyle(height: 1.55)),
         ],
-        const SizedBox(height: 16),
-        if (mapsUrl.startsWith('https://'))
-          FilledButton.icon(
-            onPressed: () async {
-              final uri = Uri.tryParse(mapsUrl);
-              if (uri != null) await launchUrl(uri, mode: LaunchMode.externalApplication);
-            },
-            icon: const Icon(Icons.map_outlined), label: const Text('Buka lokasi di peta'),
+        if (hasCoordinates) ...[
+          const SizedBox(height: 18),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: SizedBox(height: 210, child: MapLibreMap(
+              styleString: 'https://tiles.openfreemap.org/styles/liberty',
+              initialCameraPosition: CameraPosition(
+                target: LatLng(latitude.toDouble(), longitude.toDouble()), zoom: 13),
+              compassEnabled: false, rotateGesturesEnabled: false,
+              tiltGesturesEnabled: false, myLocationEnabled: false,
+            )),
           ),
+        ],
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          onPressed: () async {
+            final uri = Uri.tryParse(mapsUrl);
+            if (uri != null) await launchUrl(uri, mode: LaunchMode.externalApplication);
+          },
+          icon: const Icon(Icons.map_outlined), label: const Text('Buka lokasi di Google Maps'),
+        ),
         if ((place['sourceName'] ?? '').toString().isNotEmpty)
           Padding(padding: const EdgeInsets.only(top: 12),
             child: Text('Sumber data: ${place['sourceName']}',
