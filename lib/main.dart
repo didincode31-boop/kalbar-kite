@@ -6278,63 +6278,49 @@ class _ExploreDashboardPreview extends StatelessWidget {
       ('Kuliner Khas', 'https://image.popmama.com/post/20260512/upload_4a7fe54d554ab970173472ff8fa3aa73_2392ba97-ccfb-4c7e-b185-07b1eff66bbc.jpg', Icons.restaurant_rounded, ''),
       ('Produk Lokal (UMKM)', 'https://jadesta.kemenpar.go.id/imgpost/2022/08/02/tenun-sambas.jpg', Icons.storefront_rounded, ''),
     ];
-    return SizedBox(
-      height: 124,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: cards.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 10),
-        itemBuilder: (context, index) {
-          final item = cards[index];
-          final fallbackImage = item.$4 == 'alam'
-              ? 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=900'
-              : item.$4 == 'budaya'
-                  ? 'https://images.unsplash.com/photo-1518998053901-5348d3961a04?w=900'
-                  : item.$2;
-          return InkWell(
-            onTap: () {
-              if (item.$4.isNotEmpty) {
-                Navigator.push(context, MaterialPageRoute(
-                  builder: (_) => WisataListPage(category: item.$4),
-                ));
-              } else {
-                Navigator.push(context, MaterialPageRoute(
-                  builder: (_) => ExploreCategoryPage(title: item.$1,
-                    description: 'Jelajahi ${item.$1.toLowerCase()} Kalimantan Barat'),
-                ));
-              }
-            },
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(15),
-              child: SizedBox(
-                width: 166,
-                child: Stack(fit: StackFit.expand, children: [
-                  CachedNetworkImage(
-                    imageUrl: item.$2.trim().isNotEmpty ? item.$2 : fallbackImage,
-                    fit: BoxFit.cover,
-                    errorWidget: (_, __, ___) => Container(
-                      color: const Color(0xFFE5EEF8),
-                      child: Icon(item.$3, color: forest),
-                    ),
-                  ),
-                  const DecoratedBox(decoration: BoxDecoration(
-                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                      colors: [Colors.transparent, Color(0xCC000000)]),
-                  )),
-                  Positioned(left: 9, right: 8, bottom: 9, child: Row(children: [
-                    Icon(item.$3, color: Colors.white, size: 17),
-                    const SizedBox(width: 5),
-                    Expanded(child: Text(item.$1, maxLines: 2,
-                      style: GoogleFonts.fredoka(color: Colors.white,
-                        fontWeight: FontWeight.w600, fontSize: 13))),
-                  ])),
-                ]),
-              ),
-            ),
-          );
-        },
-      ),
-    );
+    return SizedBox(height: 124, child: ListView.separated(
+      scrollDirection: Axis.horizontal, itemCount: cards.length,
+      separatorBuilder: (_, __) => const SizedBox(width: 10),
+      itemBuilder: (context, index) {
+        final item = cards[index];
+        final fallback = item.$4 == 'alam'
+            ? 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=900'
+            : item.$4 == 'budaya'
+                ? 'https://images.unsplash.com/photo-1518998053901-5348d3961a04?w=900'
+                : item.$2;
+        return InkWell(
+          onTap: () {
+            if (item.$4.isNotEmpty) {
+              Navigator.push(context, MaterialPageRoute(
+                builder: (_) => WisataListPage(category: item.$4)));
+            } else {
+              Navigator.push(context, MaterialPageRoute(builder: (_) =>
+                ExploreCategoryPage(title: item.$1,
+                  description: 'Jelajahi ${item.$1.toLowerCase()} Kalimantan Barat')));
+            }
+          },
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(15),
+            child: SizedBox(width: 166, child: Stack(fit: StackFit.expand, children: [
+              CachedNetworkImage(imageUrl: item.$2.trim().isNotEmpty ? item.$2 : fallback,
+                fit: BoxFit.cover,
+                errorWidget: (_, __, ___) => Container(color: const Color(0xFFE5EEF8),
+                  child: Icon(item.$3, color: forest))),
+              const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
+                begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                colors: [Colors.transparent, Color(0xCC000000)]))),
+              Positioned(left: 9, right: 8, bottom: 9, child: Row(children: [
+                Icon(item.$3, color: Colors.white, size: 17),
+                const SizedBox(width: 5),
+                Expanded(child: Text(item.$1, maxLines: 2,
+                  style: GoogleFonts.fredoka(color: Colors.white,
+                    fontWeight: FontWeight.w600, fontSize: 13))),
+              ])),
+            ])),
+          ),
+        );
+      },
+    ));
   }
 }
 
