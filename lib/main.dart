@@ -2687,7 +2687,9 @@ class _ExploreImageClipper extends CustomClipper<Path> {
   @override
   bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }
-\n\nclass ExplorePage extends StatelessWidget {
+
+
+class ExplorePage extends StatelessWidget {
   const ExplorePage({super.key});
 
   void _openCategory(BuildContext context, String title, String description) {
