@@ -950,6 +950,11 @@ class Store {
   }
   static final randomCards = <Map<String,String>>[];
   static final exploreCards = <Map<String,String>>[];
+  static final Map<String, Map<String, String>> tourismBanners = <String, Map<String, String>>{
+    'alam': {'title': 'Jelajahi Keindahan Alam', 'subtitle': 'Temukan destinasi wisata alam terbaik di sekitarmu.', 'imageUrl': ''},
+    'budaya': {'title': 'Jelajahi Kekayaan Budaya', 'subtitle': 'Temukan warisan budaya Kalimantan Barat.', 'imageUrl': ''},
+  };
+
   static String eventFallbackImageUrl = '';
   static SharedPreferences? prefs;
   static Future<void> initialize() async {
@@ -1068,6 +1073,20 @@ class Store {
             ..addAll(configuredSlides);
         }
         eventFallbackImageUrl = (d['eventFallbackImageUrl'] ?? '').toString().trim();
+
+        final rawTourismBanners = d['tourismBanners'];
+        if (rawTourismBanners is Map) {
+          for (final type in ['alam', 'budaya']) {
+            final value = rawTourismBanners[type];
+            if (value is Map) {
+              tourismBanners[type] = {
+                'title': (value['title'] ?? tourismBanners[type]?['title'] ?? '').toString(),
+                'subtitle': (value['subtitle'] ?? tourismBanners[type]?['subtitle'] ?? '').toString(),
+                'imageUrl': _normalizeImageUrl((value['imageUrl'] ?? '').toString()),
+              };
+            }
+          }
+        }
         final rawExploreCards = d['exploreCards'];
         if (rawExploreCards is List) {
           exploreCards
@@ -3162,22 +3181,773 @@ class _ExploreCardData {
     this.title, this.description, this.image, this.icon, this.background, this.accent,
   );
 }
+
 class ExploreCategoryPage extends StatelessWidget {
   final String title, description;
   const ExploreCategoryPage({super.key, required this.title, required this.description});
+
   @override
-  Widget build(BuildContext context) => BackPage(
-    title: title,
-    child: Center(child: Padding(padding: const EdgeInsets.all(28), child: Column(mainAxisSize: MainAxisSize.min, children: [
-      Icon(CupertinoIcons.compass, color: forest, size: 48),
-      const SizedBox(height: 12),
-      Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 7),
-      Text(description, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-      const SizedBox(height: 12),
-      const Text('Konten kategori ini sedang disiapkan untuk Kalbar Kite.', textAlign: TextAlign.center),
-    ]))),
+  Widget build(BuildContext context) {
+    if (title.toLowerCase().contains('wisata')) {
+      return WisataChooserPage(description: description);
+    }
+    return BackPage(
+      title: title,
+      child: Center(child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(CupertinoIcons.compass, color: forest, size: 48),
+          const SizedBox(height: 12),
+          Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 7),
+          Text(description, textAlign: TextAlign.center,
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          const SizedBox(height: 12),
+          const Text('Konten kategori ini sedang disiapkan untuk Kalbar Kite.', textAlign: TextAlign.center),
+        ]),
+      )),
+    );
+  }
+}
+
+class WisataChooserPage extends StatelessWidget {
+  final String description;
+  const WisataChooserPage({super.key, required this.description});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final options = [
+      ('alam', 'Wisata Alam', 'Air terjun, gunung, danau, dan hutan', Icons.terrain_rounded),
+      ('budaya', 'Wisata Budaya', 'Tradisi, rumah adat, museum, dan festival', Icons.groups_rounded),
+    ];
+    return Scaffold(
+      appBar: AppBar(title: const Text('Wisata Kalimantan Barat')),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        Text(description, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        const SizedBox(height: 18),
+        for (final option in options)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(22),
+              onTap: () => Navigator.push(context, MaterialPageRoute(
+                builder: (_) => WisataListPage(category: option.$1),
+              )),
+              child: Container(
+                height: 156,
+                decoration: BoxDecoration(
+                  color: dark ? const Color(0xFF202A22) : const Color(0xFFEAF4EA),
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: const Color(0xFF237A3B).withValues(alpha: .18)),
+                ),
+                child: Row(children: [
+                  Expanded(child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(option.$4, color: const Color(0xFF19763B), size: 30),
+                      const SizedBox(height: 10),
+                      Text(option.$2, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 4),
+                      Text(option.$3, style: TextStyle(
+                        fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                    ]),
+                  )),
+                  const Padding(
+                    padding: EdgeInsets.only(right: 16),
+                    child: Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFF19763B)),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+class WisataListPage extends StatefulWidget {
+  final String category;
+  const WisataListPage({super.key, required this.category});
+  @override
+  State<WisataListPage> createState() => _WisataListPageState();
+}
+
+class _WisataListPageState extends State<WisataListPage> {
+  final searchController = TextEditingController();
+  String filter = 'Semua';
+  String search = '';
+  final Set<String> favorites = <String>{};
+  static const green = Color(0xFF176B37);
+  static const chipFilters = ['Semua', 'Air Terjun', 'Gunung', 'Danau', 'Hutan'];
+  String get heading => widget.category == 'alam' ? 'Wisata Alam' : 'Wisata Budaya';
+  Map<String, String> get banner => Store.tourismBanners[widget.category] ??
+      <String, String>{'title': 'Jelajahi Keindahan $heading',
+        'subtitle': 'Temukan destinasi $heading terbaik di sekitarmu.', 'imageUrl': ''};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFavorites();
+  }
+
+  Future<void> _loadFavorites() async {
+    final saved = Store.prefs?.getStringList('tourism_favorites') ?? <String>[];
+    if (mounted) setState(() => favorites.addAll(saved));
+  }
+
+  Future<void> _toggleFavorite(String id) async {
+    setState(() {
+      if (!favorites.add(id)) favorites.remove(id);
+    });
+    await Store.prefs?.setStringList('tourism_favorites', favorites.toList());
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
+  String _subtype(Map<String, dynamic> data) =>
+      (data['subtype'] ?? 'Lainnya').toString().toLowerCase().replaceAll('_', ' ');
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final title = banner['title']?.trim().isNotEmpty == true
+        ? banner['title']! : 'Jelajahi Keindahan $heading';
+    final subtitle = banner['subtitle']?.trim().isNotEmpty == true
+        ? banner['subtitle']! : 'Temukan destinasi wisata terbaik di sekitarmu.';
+    final imageUrl = (banner['imageUrl'] ?? '').trim();
+    final categoryQuery = _db.collection('tourism_places')
+        .where('category', isEqualTo: widget.category)
+        .where('status', isEqualTo: 'published');
+
+    return Scaffold(
+      backgroundColor: dark ? const Color(0xFF101510) : Colors.white,
+      appBar: AppBar(
+        backgroundColor: dark ? const Color(0xFF101510) : Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          onPressed: () => Navigator.maybePop(context),
+          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF222222)),
+        ),
+        title: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.eco_rounded, color: Color(0xFF20933F), size: 26),
+          const SizedBox(width: 8),
+          Text(heading.toUpperCase(), style: const TextStyle(
+            color: Color(0xFF176B37), fontWeight: FontWeight.w800, fontSize: 18,
+            letterSpacing: .7,
+          )),
+        ]),
+        centerTitle: true,
+        actions: [
+          IconButton(
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Notifikasi wisata mengikuti pengaturan aplikasi.')),
+            ),
+            icon: const Icon(Icons.notifications_none_rounded, color: Color(0xFF222222)),
+          ),
+        ],
+      ),
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: categoryQuery.snapshots(),
+        builder: (context, snapshot) {
+          final places = (snapshot.data?.docs ?? []).map((doc) {
+            return <String, dynamic>{'id': doc.id, ...doc.data()};
+          }).where((item) {
+            final name = (item['name'] ?? '').toString().toLowerCase();
+            final location = (item['location'] ?? '').toString().toLowerCase();
+            final matchesSearch = search.isEmpty || name.contains(search) || location.contains(search);
+            final subtype = _subtype(item);
+            final matchesFilter = filter == 'Semua' || subtype == filter.toLowerCase();
+            return matchesSearch && matchesFilter;
+          }).toList()
+            ..sort((a, b) {
+              final featured = (b['featured'] == true ? 1 : 0).compareTo(a['featured'] == true ? 1 : 0);
+              if (featured != 0) return featured;
+              return (b['rating'] is num ? b['rating'] as num : 0)
+                  .compareTo(a['rating'] is num ? a['rating'] as num : 0);
+            });
+
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 26),
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: SizedBox(height: 220, child: Stack(fit: StackFit.expand, children: [
+                  if (imageUrl.isNotEmpty)
+                    CachedNetworkImage(imageUrl: imageUrl, fit: BoxFit.cover,
+                      errorWidget: (_, __, ___) => _bannerFallback())
+                  else
+                    _bannerFallback(),
+                  const DecoratedBox(decoration: BoxDecoration(
+                    gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight,
+                      colors: [Color(0xEEFFFFFF), Color(0x99FFFFFF), Color(0x00FFFFFF)]),
+                  )),
+                  Positioned(left: 20, right: 18, top: 32, child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title, maxLines: 2, style: GoogleFonts.fredoka(
+                      fontSize: 29, height: 1.05, fontWeight: FontWeight.w700, color: green)),
+                    const SizedBox(height: 10),
+                    Text(subtitle, maxLines: 3, style: GoogleFonts.inter(
+                      fontSize: 14, height: 1.35, color: const Color(0xFF222222))),
+                    const SizedBox(height: 14),
+                    Container(width: 70, height: 5, decoration: BoxDecoration(
+                      color: const Color(0xFF21833F), borderRadius: BorderRadius.circular(8))),
+                  ])),
+                ])),
+              ),
+              const SizedBox(height: 18),
+              Container(
+                height: 54,
+                decoration: BoxDecoration(border: Border.all(color: const Color(0xFFBFC4C0)),
+                  borderRadius: BorderRadius.circular(30)),
+                child: Row(children: [
+                  const Padding(padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: Icon(Icons.search_rounded, color: Color(0xFF333333), size: 27)),
+                  Expanded(child: TextField(
+                    controller: searchController,
+                    onChanged: (value) => setState(() => search = value.trim().toLowerCase()),
+                    decoration: const InputDecoration(
+                      hintText: 'Cari wisata alam...', border: InputBorder.none, isDense: true),
+                  )),
+                ]),
+              ),
+              const SizedBox(height: 18),
+              if (widget.category == 'alam')
+                SizedBox(height: 74, child: ListView.separated(
+                  scrollDirection: Axis.horizontal, itemCount: chipFilters.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 14),
+                  itemBuilder: (context, index) {
+                    final item = chipFilters[index];
+                    const icons = [Icons.landscape_rounded, Icons.waterfall_chart_rounded,
+                      Icons.terrain_rounded, Icons.water_rounded, Icons.forest_rounded];
+                    final selected = filter == item;
+                    return InkWell(
+                      onTap: () => setState(() => filter = item),
+                      child: SizedBox(width: 76, child: Column(children: [
+                        Icon(icons[index], size: 29, color: green),
+                        const SizedBox(height: 5),
+                        Text(item, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11, fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                            color: selected ? green : Theme.of(context).colorScheme.onSurface)),
+                        const SizedBox(height: 5),
+                        if (selected) Container(width: 60, height: 3,
+                          decoration: BoxDecoration(color: green, borderRadius: BorderRadius.circular(4))),
+                      ])),
+                    );
+                  },
+                ))
+              else
+                const SizedBox(height: 12),
+              const SizedBox(height: 16),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                Expanded(child: Text('Rekomendasi $heading', style: GoogleFonts.fredoka(
+                  fontSize: 21, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface))),
+                TextButton(onPressed: () => setState(() => filter = 'Semua'),
+                  child: const Text('Lihat Semua', style: TextStyle(color: green, fontWeight: FontWeight.w700))),
+              ]),
+              if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData)
+                const Padding(padding: EdgeInsets.all(28), child: Center(child: CircularProgressIndicator()))
+              else if (snapshot.hasError)
+                Padding(padding: const EdgeInsets.all(20), child: Text('Gagal memuat wisata: ${snapshot.error}'))
+              else if (places.isEmpty)
+                const Padding(padding: EdgeInsets.symmetric(vertical: 28),
+                  child: Center(child: Text('Belum ada destinasi aktif. Admin dapat menambahkan data melalui Web Worker.')))
+              else
+                ...places.map((place) => _tourismPlaceCard(context, place)),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _bannerFallback() => Container(
+    decoration: const BoxDecoration(gradient: LinearGradient(
+      colors: [Color(0xFFEAF5FF), Color(0xFFEAF7EA), Color(0xFF8DBE83)])),
+    child: const Align(alignment: Alignment.centerRight,
+      child: Icon(Icons.landscape_rounded, size: 130, color: Color(0x77207A39))),
   );
+
+  Widget _tourismPlaceCard(BuildContext context, Map<String, dynamic> place) {
+    final id = (place['id'] ?? '').toString();
+    final name = (place['name'] ?? 'Destinasi wisata').toString();
+    final location = (place['location'] ?? 'Kalimantan Barat').toString();
+    final image = (place['imageUrl'] ?? '').toString();
+    final hasRating = place['rating'] is num;
+    final rating = hasRating ? (place['rating'] as num).toStringAsFixed(1) : '';
+    final reviews = place['reviewCount'];
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 13),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ClipRRect(borderRadius: BorderRadius.circular(16), child: SizedBox(
+            width: 112, height: 112,
+            child: image.isNotEmpty
+              ? CachedNetworkImage(imageUrl: image, fit: BoxFit.cover,
+                  errorWidget: (_, __, ___) => Container(color: const Color(0xFFE4EFE4),
+                    child: const Icon(Icons.landscape_rounded, color: green, size: 32)))
+              : Container(color: const Color(0xFFE4EFE4),
+                  child: const Icon(Icons.landscape_rounded, color: green, size: 32)),
+          )),
+          const SizedBox(width: 13),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name, maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.fredoka(fontSize: 18, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Row(children: [
+              const Icon(Icons.place_outlined, size: 17, color: Color(0xFF444444)),
+              const SizedBox(width: 4),
+              Expanded(child: Text(location, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Color(0xFF676767), fontSize: 12))),
+            ]),
+            const SizedBox(height: 6),
+            if (hasRating)
+              Row(children: [
+                const Icon(Icons.star_rounded, size: 18, color: Color(0xFF7CAB18)),
+                const SizedBox(width: 4),
+                Text(rating, style: const TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(width: 7),
+                Text(reviews is num ? '(${reviews.toInt()} ulasan)' : '',
+                  style: const TextStyle(color: Color(0xFF6A6A6A), fontSize: 12)),
+              ])
+            else
+              const Text('Belum ada ulasan',
+                style: TextStyle(color: Color(0xFF6A6A6A), fontSize: 12)),
+            const SizedBox(height: 5),
+            Align(alignment: Alignment.centerRight, child: TextButton(
+              onPressed: () => Navigator.push(context, MaterialPageRoute(
+                builder: (_) => WisataDetailPage(place: place))),
+              style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 30)),
+              child: const Text('Lihat Detail  ›',
+                style: TextStyle(color: green, fontWeight: FontWeight.w700)),
+            )),
+          ])),
+          IconButton(
+            onPressed: () => _toggleFavorite(id),
+            icon: Icon(favorites.contains(id) ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+              color: favorites.contains(id) ? Colors.redAccent : const Color(0xFF292929)),
+          ),
+        ]),
+      ),
+      Divider(height: 1, color: Theme.of(context).dividerColor),
+    ]);
+  }
+}
+
+class WisataDetailPage extends StatelessWidget {
+  final Map<String, dynamic> place;
+  const WisataDetailPage({super.key, required this.place});
+
+  @override
+  Widget build(BuildContext context) {
+    final name = (place['name'] ?? 'Destinasi wisata').toString();
+    final image = (place['imageUrl'] ?? '').toString();
+    final description = (place['description'] ?? '').toString();
+    final mapsUrl = (place['mapsUrl'] ?? '').toString();
+    return Scaffold(
+      appBar: AppBar(title: Text(name)),
+      body: ListView(padding: const EdgeInsets.all(18), children: [
+        if (image.isNotEmpty) ClipRRect(borderRadius: BorderRadius.circular(18),
+          child: CachedNetworkImage(imageUrl: image, height: 230, fit: BoxFit.cover)),
+        const SizedBox(height: 14),
+        Text(name, style: GoogleFonts.fredoka(fontSize: 25, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        Text((place['location'] ?? 'Kalimantan Barat').toString(),
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        if (description.isNotEmpty) ...[
+          const SizedBox(height: 14), Text(description, style: const TextStyle(height: 1.55)),
+        ],
+        const SizedBox(height: 16),
+        if (mapsUrl.startsWith('https://'))
+          FilledButton.icon(
+            onPressed: () async {
+              final uri = Uri.tryParse(mapsUrl);
+              if (uri != null) await launchUrl(uri, mode: LaunchMode.externalApplication);
+            },
+            icon: const Icon(Icons.map_outlined), label: const Text('Buka lokasi di peta'),
+          ),
+        if ((place['sourceName'] ?? '').toString().isNotEmpty)
+          Padding(padding: const EdgeInsets.only(top: 12),
+            child: Text('Sumber data: ${place['sourceName']}',
+              style: const TextStyle(fontSize: 11, color: Colors.grey))),
+      ]),
+    );
+  }
+}
+
+class WisataChooserPage extends StatelessWidget {
+  final String description;
+  const WisataChooserPage({super.key, required this.description});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final options = [
+      ('alam', 'Wisata Alam', 'Air terjun, gunung, danau, dan hutan', Icons.terrain_rounded),
+      ('budaya', 'Wisata Budaya', 'Tradisi, rumah adat, museum, dan festival', Icons.groups_rounded),
+    ];
+    return Scaffold(
+      appBar: AppBar(title: const Text('Wisata Kalimantan Barat')),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        Text(description, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        const SizedBox(height: 18),
+        for (final option in options)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(22),
+              onTap: () => Navigator.push(context, MaterialPageRoute(
+                builder: (_) => WisataListPage(category: option.$1),
+              )),
+              child: Container(
+                height: 156,
+                decoration: BoxDecoration(
+                  color: dark ? const Color(0xFF202A22) : const Color(0xFFEAF4EA),
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: const Color(0xFF237A3B).withValues(alpha: .18)),
+                ),
+                child: Row(children: [
+                  Expanded(child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(option.$4, color: const Color(0xFF19763B), size: 30),
+                      const SizedBox(height: 10),
+                      Text(option.$2, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 4),
+                      Text(option.$3, style: TextStyle(
+                        fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                    ]),
+                  )),
+                  const Padding(
+                    padding: EdgeInsets.only(right: 16),
+                    child: Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFF19763B)),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+class WisataListPage extends StatefulWidget {
+  final String category;
+  const WisataListPage({super.key, required this.category});
+  @override
+  State<WisataListPage> createState() => _WisataListPageState();
+}
+
+class _WisataListPageState extends State<WisataListPage> {
+  final searchController = TextEditingController();
+  String filter = 'Semua';
+  String search = '';
+  final Set<String> favorites = <String>{};
+  static const green = Color(0xFF176B37);
+  static const chipFilters = ['Semua', 'Air Terjun', 'Gunung', 'Danau', 'Hutan'];
+  String get heading => widget.category == 'alam' ? 'Wisata Alam' : 'Wisata Budaya';
+  Map<String, String> get banner => Store.tourismBanners[widget.category] ??
+      <String, String>{'title': 'Jelajahi Keindahan $heading',
+        'subtitle': 'Temukan destinasi $heading terbaik di sekitarmu.', 'imageUrl': ''};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFavorites();
+  }
+
+  Future<void> _loadFavorites() async {
+    final saved = Store.prefs?.getStringList('tourism_favorites') ?? <String>[];
+    if (mounted) setState(() => favorites.addAll(saved));
+  }
+
+  Future<void> _toggleFavorite(String id) async {
+    setState(() {
+      if (!favorites.add(id)) favorites.remove(id);
+    });
+    await Store.prefs?.setStringList('tourism_favorites', favorites.toList());
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
+  String _subtype(Map<String, dynamic> data) =>
+      (data['subtype'] ?? 'Lainnya').toString().toLowerCase().replaceAll('_', ' ');
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final title = banner['title']?.trim().isNotEmpty == true
+        ? banner['title']! : 'Jelajahi Keindahan $heading';
+    final subtitle = banner['subtitle']?.trim().isNotEmpty == true
+        ? banner['subtitle']! : 'Temukan destinasi wisata terbaik di sekitarmu.';
+    final imageUrl = (banner['imageUrl'] ?? '').trim();
+    final categoryQuery = _db.collection('tourism_places')
+        .where('category', isEqualTo: widget.category)
+        .where('status', isEqualTo: 'published');
+
+    return Scaffold(
+      backgroundColor: dark ? const Color(0xFF101510) : Colors.white,
+      appBar: AppBar(
+        backgroundColor: dark ? const Color(0xFF101510) : Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          onPressed: () => Navigator.maybePop(context),
+          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF222222)),
+        ),
+        title: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.eco_rounded, color: Color(0xFF20933F), size: 26),
+          const SizedBox(width: 8),
+          Text(heading.toUpperCase(), style: const TextStyle(
+            color: Color(0xFF176B37), fontWeight: FontWeight.w800, fontSize: 18,
+            letterSpacing: .7,
+          )),
+        ]),
+        centerTitle: true,
+        actions: [
+          IconButton(
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Notifikasi wisata mengikuti pengaturan aplikasi.')),
+            ),
+            icon: const Icon(Icons.notifications_none_rounded, color: Color(0xFF222222)),
+          ),
+        ],
+      ),
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: categoryQuery.snapshots(),
+        builder: (context, snapshot) {
+          final places = (snapshot.data?.docs ?? []).map((doc) {
+            return <String, dynamic>{'id': doc.id, ...doc.data()};
+          }).where((item) {
+            final name = (item['name'] ?? '').toString().toLowerCase();
+            final location = (item['location'] ?? '').toString().toLowerCase();
+            final matchesSearch = search.isEmpty || name.contains(search) || location.contains(search);
+            final subtype = _subtype(item);
+            final matchesFilter = filter == 'Semua' || subtype == filter.toLowerCase();
+            return matchesSearch && matchesFilter;
+          }).toList()
+            ..sort((a, b) {
+              final featured = (b['featured'] == true ? 1 : 0).compareTo(a['featured'] == true ? 1 : 0);
+              if (featured != 0) return featured;
+              return (b['rating'] is num ? b['rating'] as num : 0)
+                  .compareTo(a['rating'] is num ? a['rating'] as num : 0);
+            });
+
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 26),
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: SizedBox(height: 220, child: Stack(fit: StackFit.expand, children: [
+                  if (imageUrl.isNotEmpty)
+                    CachedNetworkImage(imageUrl: imageUrl, fit: BoxFit.cover,
+                      errorWidget: (_, __, ___) => _bannerFallback())
+                  else
+                    _bannerFallback(),
+                  const DecoratedBox(decoration: BoxDecoration(
+                    gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight,
+                      colors: [Color(0xEEFFFFFF), Color(0x99FFFFFF), Color(0x00FFFFFF)]),
+                  )),
+                  Positioned(left: 20, right: 18, top: 32, child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title, maxLines: 2, style: GoogleFonts.fredoka(
+                      fontSize: 29, height: 1.05, fontWeight: FontWeight.w700, color: green)),
+                    const SizedBox(height: 10),
+                    Text(subtitle, maxLines: 3, style: GoogleFonts.inter(
+                      fontSize: 14, height: 1.35, color: const Color(0xFF222222))),
+                    const SizedBox(height: 14),
+                    Container(width: 70, height: 5, decoration: BoxDecoration(
+                      color: const Color(0xFF21833F), borderRadius: BorderRadius.circular(8))),
+                  ])),
+                ])),
+              ),
+              const SizedBox(height: 18),
+              Container(
+                height: 54,
+                decoration: BoxDecoration(border: Border.all(color: const Color(0xFFBFC4C0)),
+                  borderRadius: BorderRadius.circular(30)),
+                child: Row(children: [
+                  const Padding(padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: Icon(Icons.search_rounded, color: Color(0xFF333333), size: 27)),
+                  Expanded(child: TextField(
+                    controller: searchController,
+                    onChanged: (value) => setState(() => search = value.trim().toLowerCase()),
+                    decoration: const InputDecoration(
+                      hintText: 'Cari wisata alam...', border: InputBorder.none, isDense: true),
+                  )),
+                ]),
+              ),
+              const SizedBox(height: 18),
+              if (widget.category == 'alam')
+                SizedBox(height: 74, child: ListView.separated(
+                  scrollDirection: Axis.horizontal, itemCount: chipFilters.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 14),
+                  itemBuilder: (context, index) {
+                    final item = chipFilters[index];
+                    const icons = [Icons.landscape_rounded, Icons.waterfall_chart_rounded,
+                      Icons.terrain_rounded, Icons.water_rounded, Icons.forest_rounded];
+                    final selected = filter == item;
+                    return InkWell(
+                      onTap: () => setState(() => filter = item),
+                      child: SizedBox(width: 76, child: Column(children: [
+                        Icon(icons[index], size: 29, color: green),
+                        const SizedBox(height: 5),
+                        Text(item, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11, fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                            color: selected ? green : Theme.of(context).colorScheme.onSurface)),
+                        const SizedBox(height: 5),
+                        if (selected) Container(width: 60, height: 3,
+                          decoration: BoxDecoration(color: green, borderRadius: BorderRadius.circular(4))),
+                      ])),
+                    );
+                  },
+                ))
+              else
+                const SizedBox(height: 12),
+              const SizedBox(height: 16),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                Expanded(child: Text('Rekomendasi $heading', style: GoogleFonts.fredoka(
+                  fontSize: 21, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface))),
+                TextButton(onPressed: () => setState(() => filter = 'Semua'),
+                  child: const Text('Lihat Semua', style: TextStyle(color: green, fontWeight: FontWeight.w700))),
+              ]),
+              if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData)
+                const Padding(padding: EdgeInsets.all(28), child: Center(child: CircularProgressIndicator()))
+              else if (snapshot.hasError)
+                Padding(padding: const EdgeInsets.all(20), child: Text('Gagal memuat wisata: ${snapshot.error}'))
+              else if (places.isEmpty)
+                const Padding(padding: EdgeInsets.symmetric(vertical: 28),
+                  child: Center(child: Text('Belum ada destinasi aktif. Admin dapat menambahkan data melalui Web Worker.')))
+              else
+                ...places.map((place) => _tourismPlaceCard(context, place)),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _bannerFallback() => Container(
+    decoration: const BoxDecoration(gradient: LinearGradient(
+      colors: [Color(0xFFEAF5FF), Color(0xFFEAF7EA), Color(0xFF8DBE83)])),
+    child: const Align(alignment: Alignment.centerRight,
+      child: Icon(Icons.landscape_rounded, size: 130, color: Color(0x77207A39))),
+  );
+
+  Widget _tourismPlaceCard(BuildContext context, Map<String, dynamic> place) {
+    final id = (place['id'] ?? '').toString();
+    final name = (place['name'] ?? 'Destinasi wisata').toString();
+    final location = (place['location'] ?? 'Kalimantan Barat').toString();
+    final image = (place['imageUrl'] ?? '').toString();
+    final hasRating = place['rating'] is num;
+    final rating = hasRating ? (place['rating'] as num).toStringAsFixed(1) : '';
+    final reviews = place['reviewCount'];
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 13),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ClipRRect(borderRadius: BorderRadius.circular(16), child: SizedBox(
+            width: 112, height: 112,
+            child: image.isNotEmpty
+              ? CachedNetworkImage(imageUrl: image, fit: BoxFit.cover,
+                  errorWidget: (_, __, ___) => Container(color: const Color(0xFFE4EFE4),
+                    child: const Icon(Icons.landscape_rounded, color: green, size: 32)))
+              : Container(color: const Color(0xFFE4EFE4),
+                  child: const Icon(Icons.landscape_rounded, color: green, size: 32)),
+          )),
+          const SizedBox(width: 13),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name, maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.fredoka(fontSize: 18, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Row(children: [
+              const Icon(Icons.place_outlined, size: 17, color: Color(0xFF444444)),
+              const SizedBox(width: 4),
+              Expanded(child: Text(location, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Color(0xFF676767), fontSize: 12))),
+            ]),
+            const SizedBox(height: 6),
+            if (hasRating)
+              Row(children: [
+                const Icon(Icons.star_rounded, size: 18, color: Color(0xFF7CAB18)),
+                const SizedBox(width: 4),
+                Text(rating, style: const TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(width: 7),
+                Text(reviews is num ? '(${reviews.toInt()} ulasan)' : '',
+                  style: const TextStyle(color: Color(0xFF6A6A6A), fontSize: 12)),
+              ])
+            else
+              const Text('Belum ada ulasan',
+                style: TextStyle(color: Color(0xFF6A6A6A), fontSize: 12)),
+            const SizedBox(height: 5),
+            Align(alignment: Alignment.centerRight, child: TextButton(
+              onPressed: () => Navigator.push(context, MaterialPageRoute(
+                builder: (_) => WisataDetailPage(place: place))),
+              style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 30)),
+              child: const Text('Lihat Detail  ›',
+                style: TextStyle(color: green, fontWeight: FontWeight.w700)),
+            )),
+          ])),
+          IconButton(
+            onPressed: () => _toggleFavorite(id),
+            icon: Icon(favorites.contains(id) ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+              color: favorites.contains(id) ? Colors.redAccent : const Color(0xFF292929)),
+          ),
+        ]),
+      ),
+      Divider(height: 1, color: Theme.of(context).dividerColor),
+    ]);
+  }
+}
+
+class WisataDetailPage extends StatelessWidget {
+  final Map<String, dynamic> place;
+  const WisataDetailPage({super.key, required this.place});
+
+  @override
+  Widget build(BuildContext context) {
+    final name = (place['name'] ?? 'Destinasi wisata').toString();
+    final image = (place['imageUrl'] ?? '').toString();
+    final description = (place['description'] ?? '').toString();
+    final mapsUrl = (place['mapsUrl'] ?? '').toString();
+    return Scaffold(
+      appBar: AppBar(title: Text(name)),
+      body: ListView(padding: const EdgeInsets.all(18), children: [
+        if (image.isNotEmpty) ClipRRect(borderRadius: BorderRadius.circular(18),
+          child: CachedNetworkImage(imageUrl: image, height: 230, fit: BoxFit.cover)),
+        const SizedBox(height: 14),
+        Text(name, style: GoogleFonts.fredoka(fontSize: 25, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        Text((place['location'] ?? 'Kalimantan Barat').toString(),
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        if (description.isNotEmpty) ...[
+          const SizedBox(height: 14), Text(description, style: const TextStyle(height: 1.55)),
+        ],
+        const SizedBox(height: 16),
+        if (mapsUrl.startsWith('https://'))
+          FilledButton.icon(
+            onPressed: () async {
+              final uri = Uri.tryParse(mapsUrl);
+              if (uri != null) await launchUrl(uri, mode: LaunchMode.externalApplication);
+            },
+            icon: const Icon(Icons.map_outlined), label: const Text('Buka lokasi di peta'),
+          ),
+        if ((place['sourceName'] ?? '').toString().isNotEmpty)
+          Padding(padding: const EdgeInsets.only(top: 12),
+            child: Text('Sumber data: ${place['sourceName']}',
+              style: const TextStyle(fontSize: 11, color: Colors.grey))),
+      ]),
+    );
+  }
 }
 
 class WelcomeBanner extends StatefulWidget {
@@ -5481,11 +6251,75 @@ class _UpcomingAgendaPreview extends StatelessWidget {
   }
 }
 
+
 class _ExploreDashboardPreview extends StatelessWidget {
   const _ExploreDashboardPreview();
-  @override Widget build(BuildContext context){
-    const cards=[('Wisata Alam','https://www.pesonaindo.com/wp-content/uploads/2016/04/P9203020.jpg',Icons.camera_alt_rounded),('Wisata Budaya','https://awsimages.detik.net.id/community/media/visual/2024/11/07/seni-tato-suku-dayak-iban-2.jpeg?q=90&w=650',Icons.groups_rounded),('Kuliner Khas','https://image.popmama.com/post/20260512/upload_4a7fe54d554ab970173472ff8fa3aa73_2392ba97-ccfb-4c7e-b185-07b1eff66bbc.jpg',Icons.restaurant_rounded),('Produk Lokal (UMKM)','https://jadesta.kemenpar.go.id/imgpost/2022/08/02/tenun-sambas.jpg',Icons.storefront_rounded)];
-    return SizedBox(height:124,child:ListView.separated(scrollDirection:Axis.horizontal,itemCount:cards.length,separatorBuilder:(_,__)=>const SizedBox(width:10),itemBuilder:(context,i){final item=cards[i];final description=switch(item.$1){'Wisata Alam'=>'Destinasi alam dan keindahan Kalimantan Barat','Wisata Budaya'=>'Tradisi, festival, dan budaya masyarakat Kalbar','Kuliner Khas'=>'Makanan khas dan kuliner daerah Kalbar',_=>'Produk dan usaha lokal masyarakat Kalbar'};return InkWell(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ExploreCategoryPage(title:item.$1,description:description))),child:ClipRRect(borderRadius:BorderRadius.circular(15),child:SizedBox(width:166,child:Stack(fit:StackFit.expand,children:[CachedNetworkImage(imageUrl:item.$2,fit:BoxFit.cover,errorWidget:(_,__,___)=>Container(color:const Color(0xFFE5EEF8),child:Icon(item.$3))),DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Colors.transparent,Colors.black.withValues(alpha:.75)]))),Positioned(left:9,right:8,bottom:9,child:Row(children:[Icon(item.$3,color:Colors.white,size:17),const SizedBox(width:5),Expanded(child:Text(item.$1,maxLines:2,style:GoogleFonts.fredoka(color:Colors.white,fontWeight:FontWeight.w600,fontSize:13)))]))]))));}));
+
+  @override
+  Widget build(BuildContext context) {
+    final cards = <(String, String, IconData, String)>[
+      ('Wisata Alam', Store.tourismBanners['alam']?['imageUrl'] ?? '', Icons.terrain_rounded, 'alam'),
+      ('Wisata Budaya', Store.tourismBanners['budaya']?['imageUrl'] ?? '', Icons.groups_rounded, 'budaya'),
+      ('Kuliner Khas', 'https://image.popmama.com/post/20260512/upload_4a7fe54d554ab970173472ff8fa3aa73_2392ba97-ccfb-4c7e-b185-07b1eff66bbc.jpg', Icons.restaurant_rounded, ''),
+      ('Produk Lokal (UMKM)', 'https://jadesta.kemenpar.go.id/imgpost/2022/08/02/tenun-sambas.jpg', Icons.storefront_rounded, ''),
+    ];
+    return SizedBox(
+      height: 124,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: cards.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        itemBuilder: (context, index) {
+          final item = cards[index];
+          final fallbackImage = item.$4 == 'alam'
+              ? 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=900'
+              : item.$4 == 'budaya'
+                  ? 'https://images.unsplash.com/photo-1518998053901-5348d3961a04?w=900'
+                  : item.$2;
+          return InkWell(
+            onTap: () {
+              if (item.$4.isNotEmpty) {
+                Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => WisataListPage(category: item.$4),
+                ));
+              } else {
+                Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => ExploreCategoryPage(title: item.$1,
+                    description: 'Jelajahi ${item.$1.toLowerCase()} Kalimantan Barat'),
+                ));
+              }
+            },
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(15),
+              child: SizedBox(
+                width: 166,
+                child: Stack(fit: StackFit.expand, children: [
+                  CachedNetworkImage(
+                    imageUrl: item.$2.trim().isNotEmpty ? item.$2 : fallbackImage,
+                    fit: BoxFit.cover,
+                    errorWidget: (_, __, ___) => Container(
+                      color: const Color(0xFFE5EEF8),
+                      child: Icon(item.$3, color: forest),
+                    ),
+                  ),
+                  const DecoratedBox(decoration: BoxDecoration(
+                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                      colors: [Colors.transparent, Color(0xCC000000)]),
+                  )),
+                  Positioned(left: 9, right: 8, bottom: 9, child: Row(children: [
+                    Icon(item.$3, color: Colors.white, size: 17),
+                    const SizedBox(width: 5),
+                    Expanded(child: Text(item.$1, maxLines: 2,
+                      style: GoogleFonts.fredoka(color: Colors.white,
+                        fontWeight: FontWeight.w600, fontSize: 13))),
+                  ])),
+                ]),
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 }
 
