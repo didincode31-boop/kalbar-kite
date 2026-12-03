@@ -853,7 +853,7 @@ function renderTourismPlacesAdmin(items=[],settings={}) {
     }catch(error){toast(error.message);button.disabled=false;button.textContent="Simpan banner"}
   };
   const edit=index=>{
-    const old=index>=0?places[index]:{name:"",category:"alam",subtype:"other",location:"",description:"",imageUrl:"",mapsUrl:"",sourceName:"",sourceUrl:"",rating:"",reviewCount:"",featured:false,status:"published"};
+    const old=index>=0?places[index]:{name:"",category:"alam",subtype:"other",location:"",description:"",imageUrl:"",mapsUrl:"",googlePlaceId:"",sourceName:"",sourceUrl:"",rating:"",reviewCount:"",featured:false,status:"published"};
     const modal=document.createElement("div");modal.className="modal";
     modal.innerHTML='<div class="modalbox"><div class="modal-header"><div><h2>'+(index>=0?"Edit destinasi":"Tambah destinasi")+'</h2><p class="muted">Isi informasi yang dapat diverifikasi. Nilai rating dan ulasan boleh dikosongkan jika belum tersedia.</p></div><button class="secondary" data-close>Tutup</button></div><form id="tourismPlaceEditor" class="formgrid">'+
       '<label class="field full">Nama destinasi<input name="name" maxlength="100" required value="'+esc(old.name||"")+'"></label>'+
@@ -863,6 +863,7 @@ function renderTourismPlacesAdmin(items=[],settings={}) {
       '<label class="field full">Deskripsi<textarea name="description" rows="3" maxlength="3000">'+esc(old.description||"")+'</textarea></label>'+
       '<label class="field">Rating (opsional)<input name="rating" type="number" min="0" max="5" step="0.1" value="'+esc(old.rating??"")+'"></label>'+
       '<label class="field">Jumlah ulasan<input name="reviewCount" type="number" min="0" step="1" value="'+esc(old.reviewCount??"")+'"></label>'+
+      '<label class="field full">Google Place ID<input name="googlePlaceId" value="'+esc(old.googlePlaceId||"")+'" placeholder="ChIJ..."><small>Isi Place ID dari Google Maps. Jika GOOGLE_MAPS_API_KEY tersedia, foto, rating, ulasan, dan tautan peta akan diambil otomatis saat disimpan.</small></label>'+
       '<label class="field full">Tautan Google Maps / peta<input name="mapsUrl" type="url" value="'+esc(old.mapsUrl||"")+'" placeholder="https://maps.google.com/..."></label>'+
       '<label class="field">Sumber data<input name="sourceName" maxlength="120" value="'+esc(old.sourceName||"")+'"></label>'+
       '<label class="field">URL sumber<input name="sourceUrl" type="url" value="'+esc(old.sourceUrl||"")+'"></label>'+
@@ -878,12 +879,29 @@ function renderTourismPlacesAdmin(items=[],settings={}) {
       try{
         const numberValue=name=>String(data.get(name)||"").trim()===""?null:Number(data.get(name));
         let imageUrl=old.imageUrl||"",file=data.get("image");if(file instanceof File&&file.size)imageUrl=await uploadImage(file);
-        const place={name:String(data.get("name")||"").trim(),category:String(data.get("category")||"alam"),subtype:String(data.get("subtype")||"other"),location:String(data.get("location")||"").trim(),description:String(data.get("description")||"").trim(),rating:numberValue("rating"),reviewCount:numberValue("reviewCount"),mapsUrl:String(data.get("mapsUrl")||"").trim(),sourceName:String(data.get("sourceName")||"").trim(),sourceUrl:String(data.get("sourceUrl")||"").trim(),imageUrl,featured:data.get("featured")==="true",status:String(data.get("status")||"published"),updatedAt:new Date().toISOString(),...(index<0?{createdAt:new Date().toISOString()}:{})};
+        const place={name:String(data.get("name")||"").trim(),category:String(data.get("category")||"alam"),subtype:String(data.get("subtype")||"other"),location:String(data.get("location")||"").trim(),description:String(data.get("description")||"").trim(),rating:numberValue("rating"),reviewCount:numberValue("reviewCount"),mapsUrl:String(data.get("mapsUrl")||"").trim(),googlePlaceId:String(data.get("googlePlaceId")||"").trim(),sourceName:String(data.get("sourceName")||"").trim(),sourceUrl:String(data.get("sourceUrl")||"").trim(),imageUrl,featured:data.get("featured")==="true",status:String(data.get("status")||"published"),updatedAt:new Date().toISOString(),...(index<0?{createdAt:new Date().toISOString()}:{})};
+        let googleConfigured=false;
+        if(place.googlePlaceId){
+          const google=await api("tourism-google-details?placeId="+encodeURIComponent(place.googlePlaceId));
+          googleConfigured=google.configured===true;
+          if(googleConfigured&&google.place){
+            const details=google.place;
+            if(details.name)place.name=details.name;
+            if(details.location)place.location=details.location;
+            if(typeof details.rating==="number")place.rating=details.rating;
+            if(typeof details.reviewCount==="number")place.reviewCount=details.reviewCount;
+            if(details.mapsUrl)place.mapsUrl=details.mapsUrl;
+            if(details.imageUrl)place.imageUrl=details.imageUrl;
+            if(details.latitude!==null)place.latitude=details.latitude;
+            if(details.longitude!==null)place.longitude=details.longitude;
+            place.sourceName="Google Maps";place.sourceUrl=details.sourceUrl||details.mapsUrl||"";
+          }
+        }
         if(place.rating!==null&&(place.rating<0||place.rating>5))throw Error("Rating harus antara 0 hingga 5.");
         if(place.reviewCount!==null&&(!Number.isInteger(place.reviewCount)||place.reviewCount<0))throw Error("Jumlah ulasan harus bilangan bulat minimal 0.");
         const result=index<0?await api("collection",{method:"POST",body:JSON.stringify({name:"tourism_places",data:place})}):await api("collection/tourism_places/"+encodeURIComponent(old.id),{method:"PATCH",body:JSON.stringify({data:place})});
         place.id=index<0?result.id:old.id;if(index<0)places.push(place);else places[index]=place;
-        modal.remove();toast("Data destinasi tersimpan.");render();
+        modal.remove();toast(googleConfigured?"Destinasi tersimpan dengan data Google Maps.":place.googlePlaceId?"Destinasi tersimpan. Aktifkan GOOGLE_MAPS_API_KEY untuk mengambil foto dan rating Google.":"Data destinasi tersimpan.");render();
       }catch(error){toast(error.message);button.disabled=false;button.textContent="Simpan destinasi"}
     };
   };
