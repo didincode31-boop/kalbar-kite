@@ -552,6 +552,13 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    // Tourism destinations are readable by signed-in app members and managed
+    // only by admins through the Cloudflare Worker dashboard.
+    match /tourism_places/{placeId} {
+      allow read: if signedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
     match /pantun_posts/{pantunId} {
       allow read: if signedIn();
       allow create, update, delete: if isAdmin();
