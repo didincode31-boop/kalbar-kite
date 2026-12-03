@@ -955,10 +955,6 @@ class Store {
     'budaya': {'title': 'Jelajahi Kekayaan Budaya', 'subtitle': 'Temukan warisan budaya Kalimantan Barat.', 'imageUrl': ''},
   };
 
-  static final Map<String, Map<String, String>> tourismBanners = <String, Map<String, String>>{
-    'alam': {'title': 'Jelajahi Keindahan Alam', 'subtitle': 'Temukan destinasi wisata alam terbaik di sekitarmu.', 'imageUrl': ''},
-    'budaya': {'title': 'Jelajahi Kekayaan Budaya', 'subtitle': 'Temukan warisan budaya Kalimantan Barat.', 'imageUrl': ''},
-  };
 
   static String eventFallbackImageUrl = '';
   static SharedPreferences? prefs;
