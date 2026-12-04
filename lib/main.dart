@@ -857,6 +857,9 @@ class Store {
   static String appName = 'Kalbar Kite', tagline = 'Kenali Kalbar, temukan cerita daerah, dan tumbuhkan kepedulian bersama.', logo = '◈';
   static String contactEmail = '', contactWhatsapp = '', contactWebsite = '';
   static String donorGroupWhatsapp = '';
+  static String donorBannerTitle = 'Setetes darah, harapan baru';
+  static String donorBannerSubtitle = 'Temukan pendonor atau ajukan permintaan darah sesuai kebutuhan.';
+  static String donorBannerImageUrl = '';
   static String helpCenterContent = '';
   static String privacyPolicyContent = '';
   // Kamus sepenuhnya berasal dari Firestore dan dikelola melalui website admin.
@@ -1057,6 +1060,12 @@ class Store {
         contactWhatsapp = (d['contactWhatsapp'] ?? contactWhatsapp).toString();
         contactWebsite = (d['contactWebsite'] ?? '').toString();
         donorGroupWhatsapp = (d['donorGroupWhatsapp'] ?? '').toString().trim();
+        final donorBanner = d['donorBanner'];
+        if (donorBanner is Map) {
+          donorBannerTitle = (donorBanner['title'] ?? donorBannerTitle).toString();
+          donorBannerSubtitle = (donorBanner['subtitle'] ?? donorBannerSubtitle).toString();
+          donorBannerImageUrl = _normalizeImageUrl((donorBanner['imageUrl'] ?? '').toString());
+        }
         helpCenterContent = (d['helpCenterContent'] ?? helpCenterContent).toString();
         privacyPolicyContent = (d['privacyPolicyContent'] ?? privacyPolicyContent).toString();
         final rawVisualConfig = d['visualConfig'];
@@ -7692,6 +7701,14 @@ class BackPage extends StatelessWidget {
 }
 
 
+class _DonorBannerFallback extends StatelessWidget {
+  const _DonorBannerFallback();
+  @override
+  Widget build(BuildContext context)=>Container(color:const Color(0xFFFFE8ED),
+    alignment:Alignment.centerRight,padding:const EdgeInsets.only(right:18),
+    child:const Icon(Icons.bloodtype_rounded,size:82,color:Color(0xFFBC2948)));
+}
+
 class DonorPage extends StatefulWidget {
   const DonorPage({super.key});
   @override
@@ -7893,8 +7910,8 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
           onTap: onTap,
           borderRadius: BorderRadius.circular(20),
           child: Container(
-            constraints: const BoxConstraints(minHeight: 88),
-            padding: const EdgeInsets.fromLTRB(9, 7, 8, 7),
+            constraints: const BoxConstraints(minHeight: 120),
+            padding: const EdgeInsets.fromLTRB(12, 11, 10, 11),
             decoration: BoxDecoration(
               color: dark
                   ? (donor ? const Color(0xFF39232B) : const Color(0xFF20364B))
@@ -7907,7 +7924,7 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  width: 36, height: 36,
+                  width: 44, height: 44,
                   decoration: BoxDecoration(
                     color: pale,
                     borderRadius: BorderRadius.circular(11),
@@ -7917,11 +7934,11 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
                 ),
                 const SizedBox(height: 6),
                 Text(title, maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.fredoka(fontSize: 14, height: 1.08,
+                  style: GoogleFonts.fredoka(fontSize: 15.5, height: 1.08,
                     fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface)),
                 const SizedBox(height: 3),
                 Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(fontSize: 9, height: 1.15,
+                  style: GoogleFonts.manrope(fontSize: 10.5, height: 1.15,
                     fontWeight: FontWeight.w500, color: theme.colorScheme.onSurfaceVariant)),
               ],
             ),
@@ -8036,7 +8053,7 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
             ),
           if ((item['note'] ?? '').trim().isNotEmpty) Padding(
             padding: const EdgeInsets.only(top: 1, bottom: 3, left: 4),
-            child: Text(item['note']!, style: GoogleFonts.manrope(fontSize: 10.5, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            child: Text(item['note']!, style: GoogleFonts.manrope(fontSize: 11.5, color: Theme.of(context).colorScheme.onSurfaceVariant)),
           ),
           const SizedBox(height: 3),
           Divider(height: 1, thickness: 1, color: const Color(0xFFDCE3ED).withValues(alpha:.7)),
@@ -8110,117 +8127,100 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final donors = _remoteForms.where((item) => item['type'] == 'Calon pendonor').toList();
-    final requests = _remoteForms.where((item) => item['type'] == 'Permintaan darah').toList();
+    final theme=Theme.of(context), dark=theme.brightness==Brightness.dark;
+    final donors=_remoteForms.where((x)=>x['type']=='Calon pendonor').toList();
+    final requests=_remoteForms.where((x)=>x['type']=='Permintaan darah').toList();
+    final banner=_normalizeImageUrl(Store.donorBannerImageUrl);
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: _refreshRemote,
-          color: _red,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
-            children: [
-              const PageHeader(
-                title: 'Donor Darah',
-                subtitle: 'Bersama selamatkan lebih banyak nyawa',
-              ),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(22),
-                  color: isDark
-                      ? const Color(0xFF302329)
-                      : const Color(0xFFFFF1F2),
-                  border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha:.7)),
-                ),
-                child: Row(children: [
-                  Container(
-                    width: 36, height: 36,
-                    decoration: BoxDecoration(color: _red.withValues(alpha:.12), borderRadius: BorderRadius.circular(11)),
-                    child: const Icon(Icons.favorite_rounded, color: _red, size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Setetes darah, harapan baru', style: GoogleFonts.fredoka(fontSize: 15.5, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
-                    const SizedBox(height: 2),
-                    Text('Temukan pendonor atau bantu seseorang mendapatkan darah yang dibutuhkan.', style: GoogleFonts.manrope(fontSize: 10.5, height: 1.3, fontWeight: FontWeight.w500, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      backgroundColor:dark?const Color(0xFF111318):const Color(0xFFFDFDFE),
+      body:SafeArea(child:RefreshIndicator(
+        onRefresh:_refreshRemote,color:_red,
+        child:ListView(physics:const AlwaysScrollableScrollPhysics(),
+          padding:const EdgeInsets.fromLTRB(18,8,18,28),children:[
+          const PageHeader(title:'Donor Darah',subtitle:'Bersama selamatkan lebih banyak nyawa'),
+          const SizedBox(height:16),
+          ClipRRect(borderRadius:BorderRadius.circular(22),child:SizedBox(height:142,
+            child:Stack(fit:StackFit.expand,children:[
+              if(banner.isNotEmpty) CachedNetworkImage(imageUrl:banner,fit:BoxFit.cover,
+                placeholder:(_,__)=>const _DonorBannerFallback(),
+                errorWidget:(_,__,___)=>const _DonorBannerFallback())
+              else const _DonorBannerFallback(),
+              DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(
+                begin:Alignment.centerLeft,end:Alignment.centerRight,
+                colors:[const Color(0xFFFFF0F2).withValues(alpha:.98),
+                  const Color(0xFFFFF0F2).withValues(alpha:.8),
+                  const Color(0xFFFFF0F2).withValues(alpha:.1)],
+                stops:const [0,.62,1]))),
+              Padding(padding:const EdgeInsets.fromLTRB(18,16,108,16),
+                child:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.start,children:[
+                  Text(Store.donorBannerTitle,maxLines:2,overflow:TextOverflow.ellipsis,
+                    style:GoogleFonts.fredoka(fontSize:22,height:1.06,fontWeight:FontWeight.w700,color:const Color(0xFF171923))),
+                  const SizedBox(height:7),
+                  Text(Store.donorBannerSubtitle,maxLines:3,overflow:TextOverflow.ellipsis,
+                    style:GoogleFonts.manrope(fontSize:11.5,height:1.25,fontWeight:FontWeight.w600,color:const Color(0xFF343744))),
+                ])),
+              const Positioned(right:14,bottom:12,child:Icon(Icons.volunteer_activism_rounded,size:74,color:Color(0xFFB91F3C))),
+            ]))),
+          const SizedBox(height:14),
+          Material(color:Colors.transparent,borderRadius:BorderRadius.circular(17),
+            child:InkWell(onTap:_openKomdasGroup,borderRadius:BorderRadius.circular(17),
+              child:Container(padding:const EdgeInsets.symmetric(horizontal:14,vertical:12),
+                decoration:BoxDecoration(color:dark?const Color(0xFF10291F):const Color(0xFFF1FBF6),
+                  borderRadius:BorderRadius.circular(17),border:Border.all(color:const Color(0xFFBFE8D0),width:1.1)),
+                child:Row(children:[
+                  const FaIcon(FontAwesomeIcons.whatsapp,color:Color(0xFF25A95A),size:28),
+                  const SizedBox(width:12),
+                  Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                    Text('Join Grup Komdas Kalbar',style:GoogleFonts.fredoka(fontSize:15.5,fontWeight:FontWeight.w700,color:theme.colorScheme.onSurface)),
+                    const SizedBox(height:2),
+                    Text('Gabung komunitas donor dan informasi darah Kalbar',style:GoogleFonts.manrope(fontSize:10.5,fontWeight:FontWeight.w600,color:theme.colorScheme.onSurfaceVariant)),
                   ])),
-                ]),
-              ),
-              const SizedBox(height: 12),
-              Material(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(18),
-                child: InkWell(
-                  onTap: _openKomdasGroup,
-                  borderRadius: BorderRadius.circular(18),
-                  child: Ink(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF25D366).withValues(alpha: Theme.of(context).brightness == Brightness.dark ? .15 : .09),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: const Color(0xFF25D366).withValues(alpha:.35)),
-                    ),
-                    child: Row(children: [
-                      const FaIcon(FontAwesomeIcons.whatsapp, color: Color(0xFF25D366), size: 25),
-                      const SizedBox(width: 12),
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('JOIN GRUP KOMDAS KALBAR', style: GoogleFonts.fredoka(fontSize: 14, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
-                        const SizedBox(height: 2),
-                        Text('Gabung komunitas donor dan informasi darah Kalbar', style: GoogleFonts.manrope(fontSize: 9.5, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-                      ])),
-                      const Icon(Icons.open_in_new_rounded, color: Color(0xFF25D366), size: 19),
-                    ]),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 13),
-              IntrinsicHeight(
-                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                _actionTile(
-                  donor: true,
-                  title: 'Menjadi Pendonor',
-                  subtitle: 'Daftarkan golongan darah dan kontak',
-                  onTap: () => _openForm(false),
-                ),
-                const SizedBox(width: 9),
-                _actionTile(
-                  donor: false,
-                  title: 'Membutuhkan Darah',
-                  subtitle: 'Buat permintaan bantuan darah',
-                  onTap: () => _openForm(true),
-                ),
-              ])),
-              if (_refreshError != null) ...[
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: Theme.of(context).colorScheme.errorContainer, borderRadius: BorderRadius.circular(13)),
-                  child: Text('Gagal memuat data donor: $_refreshError',
-                    style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer)),
-                ),
-                Align(alignment: Alignment.centerRight,
-                  child: TextButton.icon(onPressed: _refreshRemote, icon: const Icon(Icons.refresh), label: const Text('Coba lagi'))),
-              ],
-              if (_refreshing && _remoteForms.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 26),
-                  child: Center(child: CircularProgressIndicator()),
-                ),
-              const SizedBox(height: 16),
-              _recordSection('Permintaan Darah', requests, request: true),
-              const SizedBox(height: 16),
-              _recordSection('Daftar Pendonor', donors, request: false),
-            ],
-          ),
-        ),
-      ),
+                  Icon(Icons.chevron_right_rounded,color:theme.colorScheme.onSurfaceVariant,size:24),
+                ])))),
+          const SizedBox(height:14),
+          IntrinsicHeight(child:Row(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            _actionTile(donor:true,title:'Menjadi Pendonor',subtitle:'Daftarkan diri dan bantu selamatkan nyawa',onTap:()=>_openForm(false)),
+            const SizedBox(width:10),
+            _actionTile(donor:false,title:'Membutuhkan Darah',subtitle:'Buat permintaan bantuan darah',onTap:()=>_openForm(true)),
+          ])),
+          if(_refreshError!=null) Padding(padding:const EdgeInsets.only(top:12),
+            child:Text('Gagal memuat data donor: $_refreshError',style:TextStyle(color:theme.colorScheme.error))),
+          const SizedBox(height:20),
+          Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+            Text('Permintaan Darah',style:GoogleFonts.fredoka(fontSize:21,fontWeight:FontWeight.w700,color:theme.colorScheme.onSurface)),
+            TextButton(onPressed:()=>_recordSectionDialog(context,requests,request:true),
+              child:Text('Lihat Semua  ›',style:GoogleFonts.manrope(fontSize:12,fontWeight:FontWeight.w800,color:_red))),
+          ]),
+          const SizedBox(height:8),
+          if(_refreshing&&_remoteForms.isEmpty) const Padding(padding:EdgeInsets.all(20),child:Center(child:CircularProgressIndicator()))
+          else if(requests.isEmpty) _recordSection('Permintaan Darah',requests,request:true)
+          else ...requests.take(3).map((x)=>_recordCard(x,request:true)),
+          const SizedBox(height:12),
+          Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+            Text('Daftar Pendonor',style:GoogleFonts.fredoka(fontSize:21,fontWeight:FontWeight.w700,color:theme.colorScheme.onSurface)),
+            TextButton(onPressed:()=>_recordSectionDialog(context,donors,request:false),
+              child:Text('Lihat Semua  ›',style:GoogleFonts.manrope(fontSize:12,fontWeight:FontWeight.w800,color:_red))),
+          ]),
+          const SizedBox(height:8),
+          if(donors.isEmpty) _recordSection('Daftar Pendonor',donors,request:false)
+          else ...donors.take(3).map((x)=>_recordCard(x,request:false)),
+        ])))),
     );
   }
+
+  void _recordSectionDialog(BuildContext context,List<Map<String,String>> records,{required bool request}) {
+    showModalBottomSheet<void>(context:context,isScrollControlled:true,showDragHandle:true,
+      builder:(ctx)=>SafeArea(child:SizedBox(height:MediaQuery.of(ctx).size.height*.82,
+        child:ListView(padding:const EdgeInsets.fromLTRB(18,4,18,20),children:[
+          Text(request?'Semua Permintaan Darah':'Semua Pendonor',
+            style:GoogleFonts.fredoka(fontSize:20,fontWeight:FontWeight.w700)),
+          const SizedBox(height:12),
+          if(records.isEmpty) const Padding(padding:EdgeInsets.all(24),
+            child:Text('Belum ada data yang tersedia.',textAlign:TextAlign.center))
+          else ...records.map((x)=>_recordCard(x,request:request)),
+        ]))));
+  }
+
 }
 
 Future<String?> _showKalbarPicker(BuildContext context, {
