@@ -587,8 +587,16 @@ service cloud.firestore {
         allow create: if signedIn()
           && get(/databases/$(database)/documents/blood_posts/$(postId)).data.ownerUid == request.auth.uid
           && request.resource.data.ownerUid == request.auth.uid
-          && request.resource.data.keys().hasOnly(['diagnosis','storagePath','fileName','contentType','ownerUid','createdAt']);
-        allow update, delete: if isAdmin();
+          && (
+            (privateId == 'contact'
+              && request.resource.data.keys().hasOnly(['phone','notes','ownerUid','createdAt']))
+            || (privateId == 'medical'
+              && request.resource.data.keys().hasOnly(['diagnosis','storagePath','fileName','contentType','ownerUid','createdAt']))
+          );
+        allow update, delete: if isAdmin()
+          || (signedIn()
+            && get(/databases/$(database)/documents/blood_posts/$(postId)).data.ownerUid == request.auth.uid
+            && privateId in ['contact','medical']);
       }
     }
   }
