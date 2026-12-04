@@ -778,28 +778,28 @@ Future<void> _submitBloodPostRemote(Map<String, String> form, {PlatformFile? evi
     'show_in_list': form['showInDonorList'] == 'true',
     'notes': form['note'] ?? '',
     'requested_date': form['requestedDate'] ?? '',
-    'status': form['showInDonorList'] == 'true' ? 'approved' : 'pending',
+    'status': isDonor && form['showInDonorList'] == 'true' ? 'approved' : 'pending',
     'avatarUrl': donorAvatar,
     'createdAt': FieldValue.serverTimestamp(),
   };
-  final batch = _db.batch()..set(postRef, publicData);
+  await postRef.set(publicData).timeout(const Duration(seconds: 20));
   if (!isDonor) {
-    batch.set(postRef.collection('private').doc('medical'), {
+    try {
+      await postRef.collection('private').doc('medical').set({
       'diagnosis': form['diagnosis'] ?? '',
       'storagePath': evidencePath,
       'fileName': evidenceFile?.name ?? '',
       'contentType': evidenceContentType,
       'ownerUid': user.uid,
       'createdAt': FieldValue.serverTimestamp(),
-    });
-  }
-  try {
-    await batch.commit().timeout(const Duration(seconds: 20));
-  } catch (error) {
-    if (evidencePath != null) {
-      try { await FirebaseStorage.instance.ref(evidencePath).delete(); } catch (_) {}
+      }).timeout(const Duration(seconds: 20));
+    } catch (error) {
+      try { await postRef.delete(); } catch (_) {}
+      if (evidencePath != null) {
+        try { await FirebaseStorage.instance.ref(evidencePath).delete(); } catch (_) {}
+      }
+      rethrow;
     }
-    rethrow;
   }
   form['cloudId'] = postRef.id;
   form['syncStatus'] = 'synced';
@@ -1399,7 +1399,7 @@ class Store {
       final snap = await query.get().timeout(const Duration(seconds: 10));
       forms..clear()..addAll(snap.docs.map((doc) {
         final d=doc.data();
-        return <String,String>{'cloudId':doc.id,'type':d['post_type']=='donor'?'Calon pendonor':'Permintaan darah','name':(d['name']??'').toString(),'phone':(d['phone']??'').toString(),'blood':(d['blood_type']??'').toString(),'district':(d['district']??'').toString(),'hospital':(d['hospital']??'').toString(),'donorLocation':(d['donorLocation']??d['donor_location']??'').toString(),'place':(d['hospital']??d['district']??'').toString(),'note':(d['notes']??'').toString(),'diagnosis':(d['diagnosis']??'').toString(),'requestedDate':(d['requested_date']??'').toString(),'showInDonorList':(d['show_in_list']??false).toString(),'status':(d['status']??'pending').toString(),'syncStatus':'synced'};
+        return <String,String>{'cloudId':doc.id,'type':d['post_type']=='donor'?'Calon pendonor':'Permintaan darah','name':(d['name']??'').toString(),'phone':(d['phone']??'').toString(),'blood':(d['blood_type']??'').toString(),'district':(d['district']??'').toString(),'hospital':(d['hospital']??'').toString(),'donorLocation':(d['donorLocation']??d['donor_location']??'').toString(),'place':(d['hospital']??d['district']??'').toString(),'note':(d['notes']??'').toString(),'requestedDate':(d['requested_date']??'').toString(),'showInDonorList':(d['show_in_list']??false).toString(),'status':(d['status']??'pending').toString(),'syncStatus':'synced'};
       }));
     } catch (_) {}
 
@@ -8094,12 +8094,7 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
               child: Text('Dibutuhkan: ${_formatBloodRequestDate(item['requestedDate']!)}',
                 style: GoogleFonts.manrope(fontSize: 10.5, fontWeight: FontWeight.w700, color: _blue)),
             ),
-          if (request && (item['diagnosis'] ?? '').trim().isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 1, bottom: 2, left: 4),
-              child: Text('Diagnosa: ${item['diagnosis']}',
-                style: GoogleFonts.manrope(fontSize: 10.5, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-            ),
+
           if ((item['note'] ?? '').trim().isNotEmpty) Padding(
             padding: const EdgeInsets.only(top: 1, bottom: 3, left: 4),
             child: Text(item['note']!, style: GoogleFonts.manrope(fontSize: 11.5, color: Theme.of(context).colorScheme.onSurfaceVariant)),
