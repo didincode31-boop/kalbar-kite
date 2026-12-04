@@ -766,40 +766,45 @@ Future<void> _submitBloodPostRemote(Map<String, String> form, {PlatformFile? evi
   }
   final publicData = <String, dynamic>{
     'ownerUid': user.uid,
-    'ownerEmail': user.email ?? '',
     'post_type': isDonor ? 'donor' : 'request',
     'name': form['name'] ?? '',
-    'phone': form['phone'] ?? '',
     'blood_type': (form['blood'] ?? '').replaceAll('−', '-'),
     'location': [form['district'], form['hospital']].where((v) => (v ?? '').isNotEmpty).join(' • '),
     'district': form['district'] ?? '',
     'hospital': form['hospital'] ?? '',
     'donor_location': form['donorLocation'] ?? '',
     'show_in_list': form['showInDonorList'] == 'true',
-    'notes': form['note'] ?? '',
     'requested_date': form['requestedDate'] ?? '',
     'status': isDonor && form['showInDonorList'] == 'true' ? 'approved' : 'pending',
     'avatarUrl': donorAvatar,
     'createdAt': FieldValue.serverTimestamp(),
   };
   await postRef.set(publicData).timeout(const Duration(seconds: 20));
-  if (!isDonor) {
-    try {
-      await postRef.collection('private').doc('medical').set({
-      'diagnosis': form['diagnosis'] ?? '',
-      'storagePath': evidencePath,
-      'fileName': evidenceFile?.name ?? '',
-      'contentType': evidenceContentType,
+  try {
+    await postRef.collection('private').doc('contact').set({
+      'phone': form['phone'] ?? '',
+      'notes': form['note'] ?? '',
       'ownerUid': user.uid,
       'createdAt': FieldValue.serverTimestamp(),
+    }).timeout(const Duration(seconds: 20));
+    if (!isDonor) {
+      await postRef.collection('private').doc('medical').set({
+        'diagnosis': form['diagnosis'] ?? '',
+        'storagePath': evidencePath,
+        'fileName': evidenceFile?.name ?? '',
+        'contentType': evidenceContentType,
+        'ownerUid': user.uid,
+        'createdAt': FieldValue.serverTimestamp(),
       }).timeout(const Duration(seconds: 20));
-    } catch (error) {
-      try { await postRef.delete(); } catch (_) {}
-      if (evidencePath != null) {
-        try { await FirebaseStorage.instance.ref(evidencePath).delete(); } catch (_) {}
-      }
-      rethrow;
     }
+  } catch (error) {
+    try { await postRef.collection('private').doc('contact').delete(); } catch (_) {}
+    try { await postRef.collection('private').doc('medical').delete(); } catch (_) {}
+    try { await postRef.delete(); } catch (_) {}
+    if (evidencePath != null) {
+      try { await FirebaseStorage.instance.ref(evidencePath).delete(); } catch (_) {}
+    }
+    rethrow;
   }
   form['cloudId'] = postRef.id;
   form['syncStatus'] = 'synced';
