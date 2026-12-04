@@ -8378,10 +8378,17 @@ class _DonorFormState extends State<DonorForm> {
   String district = '';
   String hospital = '';
   bool showInDonorList = false;
+  bool consent = false;
+  bool saving = false;
+  int step = 0;
+  PlatformFile? evidenceFile;
   final types = const ['A+', 'A−', 'B+', 'B−', 'AB+', 'AB−', 'O+', 'O−'];
 
   @override
-  void dispose() { name.dispose(); phone.dispose(); note.dispose(); diagnosis.dispose(); super.dispose(); }
+  void dispose() {
+    name.dispose(); phone.dispose(); note.dispose(); diagnosis.dispose();
+    super.dispose();
+  }
 
   Future<void> _pickRequestedDate() async {
     final now = DateTime.now();
@@ -8398,28 +8405,42 @@ class _DonorFormState extends State<DonorForm> {
   }
 
   Future<void> _pickDistrict() async {
-    final options = Store.districtOptions;
-    if (options.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Daftar wilayah belum tersedia. Kelola Sejarah Kalbar melalui website admin.')));
-      return;
+    final options = Store.districtOptions.isNotEmpty ? Store.districtOptions : kalbarDistricts;
+    final value = await _showKalbarPicker(
+      context,
+      title: 'Pilih kabupaten / kota',
+      hint: 'Cari kabupaten atau kota...',
+      options: options,
+      selected: district,
+    );
+    if (value != null && mounted) {
+      setState(() { district = value; hospital = ''; donorLocation = ''; });
     }
-    final value = await _showKalbarPicker(context, title: 'Pilih kabupaten / kota', hint: 'Cari kabupaten atau kota...', options: options, selected: district);
-    if (value != null && mounted) setState(() { district = value; hospital = ''; donorLocation = ''; });
   }
 
   Future<void> _pickHospital() async {
     if (district.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pilih kabupaten/kota terlebih dahulu.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Pilih kabupaten/kota terlebih dahulu.')),
+      );
       return;
     }
     final options = <String>{...kalbarHospitals, ...Store.hospitalOptions}
-        .where((name) => _hospitalBelongsToDistrict(name, district))
+        .where((value) => _hospitalBelongsToDistrict(value, district))
         .toList()..sort();
     if (options.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Belum ada data rumah sakit untuk $district.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Belum ada data rumah sakit untuk $district.')),
+      );
       return;
     }
-    final value = await _showKalbarPicker(context, title: 'Rumah sakit di $district', hint: 'Cari rumah sakit di wilayah ini...', options: options, selected: hospital);
+    final value = await _showKalbarPicker(
+      context,
+      title: 'Rumah sakit di $district',
+      hint: 'Cari rumah sakit di wilayah ini...',
+      options: options,
+      selected: hospital,
+    );
     if (value != null && mounted) setState(() { hospital = value; donorLocation = ''; });
   }
 
@@ -8432,40 +8453,25 @@ class _DonorFormState extends State<DonorForm> {
         .replaceFirst(RegExp(r'^(rsud|rs umum daerah|rs|rumah sakit)\s+'), '');
     final selectedHospital = key(hospital);
     final selectedDistrict = district.trim().toLowerCase();
-
-    // Di Kota Pontianak, UTD RSUD Soedarso dan UDD PMI sama-sama
-    // melayani wilayah kota, jadi keduanya tampil untuk rumah sakit tujuan
-    // di Pontianak. Untuk Sambas, batasi berdasarkan kecamatan/area RS.
     if (selectedDistrict == 'kota pontianak') {
       return kalbarDonorLocations
           .where((entry) => (entry['district'] ?? '').trim().toLowerCase() == selectedDistrict)
-          .map((entry) => entry['name']!)
-          .toSet()
-          .toList()..sort();
+          .map((entry) => entry['name']!).toSet().toList()..sort();
     }
-
     if (selectedDistrict == 'kabupaten sambas') {
       final area = selectedHospital.contains('pemangkat')
           ? 'pemangkat'
-          : selectedHospital.contains('teluk keramat')
-              ? 'teluk keramat'
-              : 'sambas';
-      return kalbarDonorLocations
-          .where((entry) =>
-              (entry['district'] ?? '').trim().toLowerCase() == selectedDistrict &&
-              (entry['area'] ?? '').trim().toLowerCase() == area)
-          .map((entry) => entry['name']!)
-          .toSet()
-          .toList()..sort();
+          : selectedHospital.contains('teluk keramat') ? 'teluk keramat' : 'sambas';
+      return kalbarDonorLocations.where((entry) =>
+          (entry['district'] ?? '').trim().toLowerCase() == selectedDistrict &&
+          (entry['area'] ?? '').trim().toLowerCase() == area)
+          .map((entry) => entry['name']!).toSet().toList()..sort();
     }
-
     return kalbarDonorLocations.where((entry) {
       if ((entry['district'] ?? '').trim().toLowerCase() != selectedDistrict) return false;
-      final relatedHospital = key(entry['hospital'] ?? '');
-      return relatedHospital.isNotEmpty &&
-          (relatedHospital == selectedHospital ||
-              relatedHospital.contains(selectedHospital) ||
-              selectedHospital.contains(relatedHospital));
+      final related = key(entry['hospital'] ?? '');
+      return related.isNotEmpty &&
+          (related == selectedHospital || related.contains(selectedHospital) || selectedHospital.contains(related));
     }).map((entry) => entry['name']!).toSet().toList()..sort();
   }
 
@@ -8475,7 +8481,7 @@ class _DonorFormState extends State<DonorForm> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(hospital.isEmpty
             ? 'Pilih rumah sakit tujuan terlebih dahulu.'
-            : 'Belum ada unit UTD/PMI terverifikasi untuk $hospital. Admin perlu menambahkan unit setempat.'),
+            : 'Belum ada unit UTD/PMI terverifikasi untuk $hospital.'),
       ));
       return;
     }
@@ -8489,170 +8495,372 @@ class _DonorFormState extends State<DonorForm> {
     if (value != null && mounted) setState(() => donorLocation = value);
   }
 
-  Widget _selectionField({required String label, required String value, required IconData icon, required VoidCallback onTap}) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(10),
-    child: InputDecorator(
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: GoogleFonts.fredoka(fontSize: 14, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant),
-        floatingLabelStyle: GoogleFonts.fredoka(fontSize: 14, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.primary),
-        prefixIcon: Icon(icon),
-        suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-      child: Text(value.isEmpty ? 'Ketuk untuk memilih' : value, maxLines: 2, overflow: TextOverflow.ellipsis,
-        style: GoogleFonts.fredoka(fontSize: 15, fontWeight: FontWeight.w600, color: value.isEmpty ? Theme.of(context).hintColor : Theme.of(context).colorScheme.onSurface)),
+  Future<void> _pickEvidence() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
+        allowMultiple: false,
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty || !mounted) return;
+      final candidate = result.files.single;
+      if (candidate.size > 5 * 1024 * 1024) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Ukuran dokumen maksimal 5 MB.')),
+        );
+        return;
+      }
+      if (candidate.bytes == null || candidate.bytes!.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('File tidak dapat dibaca. Silakan pilih file lain.')),
+        );
+        return;
+      }
+      setState(() => evidenceFile = candidate);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal memilih dokumen: $error')),
+        );
+      }
+    }
+  }
+
+  bool _isValid() {
+    if (name.text.trim().isEmpty || phone.text.trim().isEmpty || district.isEmpty) return false;
+    if (widget.request) {
+      return hospital.isNotEmpty && donorLocation.isNotEmpty &&
+          requestedDate != null && diagnosis.text.trim().isNotEmpty &&
+          evidenceFile?.bytes?.isNotEmpty == true;
+    }
+    return true;
+  }
+
+  String _dateLabel() {
+    if (requestedDate == null) return '';
+    return _formatBloodRequestDate(requestedDate!.toIso8601String());
+  }
+
+  Future<void> _submit() async {
+    if (saving) return;
+    setState(() => saving = true);
+    final form = <String, String>{
+      'type': widget.request ? 'Permintaan darah' : 'Calon pendonor',
+      'name': name.text.trim(),
+      'phone': phone.text.trim(),
+      'blood': blood.replaceAll('−', '-'),
+      'district': district,
+      'hospital': hospital,
+      'donorLocation': widget.request ? donorLocation : '',
+      'requestedDate': widget.request ? requestedDate!.toIso8601String().split('T').first : '',
+      'diagnosis': widget.request ? diagnosis.text.trim() : '',
+      'place': widget.request ? hospital : district,
+      'note': note.text.trim(),
+      'status': 'Menunggu',
+      'showInDonorList': showInDonorList.toString(),
+      'syncStatus': 'pending',
+    };
+    try {
+      await _submitBloodPostRemote(form, evidenceFile: evidenceFile);
+      form['syncStatus'] = 'synced';
+      Store.forms.add(form);
+      await Store.save();
+      if (mounted) setState(() => step = 2);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal menyimpan formulir: ${error.toString().replaceFirst('Exception: ', '')}')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  Widget _sectionHeader(String title, IconData icon) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFE9ED),
+      borderRadius: BorderRadius.circular(14),
     ),
+    child: Row(children: [
+      Container(
+        width: 38, height: 38,
+        decoration: BoxDecoration(color: const Color(0xFFFFD6DF), borderRadius: BorderRadius.circular(11)),
+        child: Icon(icon, color: const Color(0xFFB5233D), size: 22),
+      ),
+      const SizedBox(width: 10),
+      Expanded(child: Text(title,
+        style: GoogleFonts.fredoka(fontSize: 17, fontWeight: FontWeight.w700, color: const Color(0xFF151923)))),
+    ]),
+  );
+
+  InputDecoration _decoration(String label, IconData icon) => InputDecoration(
+    labelText: label,
+    prefixIcon: Icon(icon),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(11),
+      borderSide: const BorderSide(color: Color(0xFFD4D8DF)),
+    ),
+  );
+
+  Widget _field(TextEditingController controller, String label, IconData icon,
+      {TextInputType keyboard = TextInputType.text}) => TextField(
+    controller: controller,
+    keyboardType: keyboard,
+    textCapitalization: TextCapitalization.sentences,
+    decoration: _decoration(label, icon),
+  );
+
+  Widget _selectionField({
+    required String label, required String value,
+    required IconData icon, required VoidCallback onTap,
+  }) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(11),
+    child: InputDecorator(
+      decoration: _decoration(label, icon).copyWith(suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded)),
+      child: Text(
+        value.isEmpty ? 'Pilih $label' : value,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w600,
+          color: value.isEmpty ? Theme.of(context).hintColor : Theme.of(context).colorScheme.onSurface),
+      ),
+    ),
+  );
+
+  Widget _stepper() {
+    const labels = ['Isi Formulir', 'Konfirmasi', 'Selesai'];
+    return Row(children: List.generate(3, (index) {
+      final active = step >= index;
+      return Expanded(child: Column(children: [
+        Row(children: [
+          if (index > 0) Expanded(child: Container(height: 2,
+            color: step >= index ? const Color(0xFFB62A45) : const Color(0xFFD8DCE2))),
+          Container(
+            width: 30, height: 30,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: active ? const Color(0xFFB62A45) : Colors.white,
+              border: Border.all(color: active ? const Color(0xFFB62A45) : const Color(0xFFD0D4DB)),
+            ),
+            alignment: Alignment.center,
+            child: Text('${index + 1}', style: GoogleFonts.manrope(
+              fontWeight: FontWeight.w800, color: active ? Colors.white : const Color(0xFF596170))),
+          ),
+          if (index < 2) Expanded(child: Container(height: 2,
+            color: step > index ? const Color(0xFFB62A45) : const Color(0xFFD8DCE2))),
+        ]),
+        const SizedBox(height: 5),
+        Text(labels[index], style: GoogleFonts.manrope(fontSize: 10.5,
+          fontWeight: active ? FontWeight.w800 : FontWeight.w500,
+          color: active ? const Color(0xFFB62A45) : const Color(0xFF737B89))),
+      ]));
+    }));
+  }
+
+  Widget _formContent() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    _sectionHeader('01. Informasi Pemohon', Icons.person_outline_rounded),
+    const SizedBox(height: 12),
+    Text('Nama lengkap', style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w800)),
+    const SizedBox(height: 5),
+    _field(name, 'Masukkan nama lengkap', Icons.person_outline),
+    const SizedBox(height: 12),
+    Text('Nomor telepon / WhatsApp', style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w800)),
+    const SizedBox(height: 5),
+    _field(phone, 'Contoh: 081234567890', Icons.phone_outlined, keyboard: TextInputType.phone),
+    const SizedBox(height: 18),
+    _sectionHeader('02. Informasi Darah dan Lokasi', Icons.water_drop_outlined),
+    const SizedBox(height: 12),
+    DropdownButtonFormField<String>(
+      value: blood,
+      decoration: _decoration('Golongan darah *', Icons.water_drop_outlined),
+      items: types.map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+      onChanged: (value) => setState(() => blood = value ?? blood),
+    ),
+    const SizedBox(height: 12),
+    _selectionField(label: 'Kabupaten / Kota *', value: district,
+      icon: Icons.location_on_outlined, onTap: _pickDistrict),
+    const SizedBox(height: 12),
+    _selectionField(label: widget.request ? 'Rumah sakit tujuan *' : 'Rumah sakit terdekat (opsional)',
+      value: hospital, icon: Icons.local_hospital_outlined, onTap: _pickHospital),
+    if (widget.request) ...[
+      const SizedBox(height: 12),
+      _selectionField(label: 'Tanggal dibutuhkan *', value: _dateLabel(),
+        icon: Icons.calendar_month_outlined, onTap: _pickRequestedDate),
+      const SizedBox(height: 12),
+      _selectionField(label: 'Tempat donor (UTD / PMI) *', value: donorLocation,
+        icon: Icons.bloodtype_outlined, onTap: _pickDonorLocation),
+    ],
+    const SizedBox(height: 18),
+    _sectionHeader('03. Informasi Tambahan', Icons.description_outlined),
+    const SizedBox(height: 12),
+    if (widget.request) ...[
+      Text('Diagnosis dokter *', style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 5),
+      TextField(controller: diagnosis, minLines: 2, maxLines: 4,
+        decoration: _decoration('Masukkan diagnosis dari dokter', Icons.medical_information_outlined).copyWith(alignLabelWithHint: true)),
+      const SizedBox(height: 12),
+      Text('Unggah dokumen pendukung *', style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 6),
+      OutlinedButton.icon(
+        onPressed: _pickEvidence,
+        icon: const Icon(Icons.upload_file_rounded),
+        label: Text(evidenceFile?.name ?? 'Pilih dokumen (PDF, JPG, PNG · maks. 5 MB)'),
+        style: OutlinedButton.styleFrom(
+          alignment: Alignment.centerLeft,
+          minimumSize: const Size(double.infinity, 54),
+          side: const BorderSide(color: Color(0xFFE6A7B5)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+        ),
+      ),
+      if (evidenceFile != null)
+        Padding(padding: const EdgeInsets.only(top: 5),
+          child: Text('Dokumen akan disimpan privat dan hanya dapat dibaca pemilik akun.',
+            style: GoogleFonts.manrope(fontSize: 10.5, color: const Color(0xFF26784C))),
+        ),
+    ],
+    TextField(controller: note, minLines: 2, maxLines: 4,
+      decoration: _decoration('Catatan tambahan (opsional)', Icons.edit_note_rounded).copyWith(alignLabelWithHint: true)),
+    const SizedBox(height: 10),
+    CheckboxListTile(
+      value: showInDonorList,
+      onChanged: (value) => setState(() => showInDonorList = value ?? false),
+      contentPadding: EdgeInsets.zero,
+      controlAffinity: ListTileControlAffinity.leading,
+      title: Text(widget.request ? 'Tampilkan permintaan saya di daftar kebutuhan darah' : 'Tampilkan saya di daftar pendonor',
+        style: GoogleFonts.manrope(fontSize: 11.5, fontWeight: FontWeight.w800)),
+      subtitle: Text('Informasi yang ditampilkan mengikuti persetujuan dan moderasi admin.',
+        style: GoogleFonts.manrope(fontSize: 10.5)),
+    ),
+    CheckboxListTile(
+      value: consent,
+      onChanged: (value) => setState(() => consent = value ?? false),
+      contentPadding: EdgeInsets.zero,
+      controlAffinity: ListTileControlAffinity.leading,
+      title: Text('Saya menyetujui informasi ini ditampilkan di aplikasi untuk membantu menemukan pendonor.',
+        style: GoogleFonts.manrope(fontSize: 11.5, fontWeight: FontWeight.w600)),
+    ),
+  ]);
+
+  Widget _reviewRow(String title, String value) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SizedBox(width: 125, child: Text(title,
+        style: GoogleFonts.manrope(fontSize: 11, fontWeight: FontWeight.w800))),
+      const SizedBox(width: 8),
+      Expanded(child: Text(value, style: GoogleFonts.manrope(fontSize: 11.5))),
+    ]),
+  );
+
+  Widget _reviewContent() => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: const Color(0xFFE2E4E9)),
+    ),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Periksa kembali informasi', style: GoogleFonts.fredoka(fontSize: 19, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 14),
+      _reviewRow('Nama', name.text),
+      _reviewRow('Nomor telepon', phone.text),
+      _reviewRow('Golongan darah', blood),
+      _reviewRow('Kabupaten/Kota', district),
+      _reviewRow('Rumah sakit', hospital.isEmpty ? 'Belum diisi' : hospital),
+      if (widget.request) ...[
+        _reviewRow('Tanggal dibutuhkan', _dateLabel()),
+        _reviewRow('UTD / PMI', donorLocation),
+        _reviewRow('Diagnosis dokter', diagnosis.text),
+        _reviewRow('Dokumen pendukung', evidenceFile?.name ?? 'Belum dipilih'),
+      ],
+      _reviewRow('Catatan', note.text.isEmpty ? '-' : note.text),
+      const SizedBox(height: 8),
+      Text('Dokumen medis disimpan privat. Informasi diagnosis tidak disertakan dalam kartu publik.',
+        style: GoogleFonts.manrope(fontSize: 11, color: const Color(0xFF26784C), height: 1.4)),
+    ]),
   );
 
   @override
   Widget build(BuildContext context) => BackPage(
-    title: widget.request ? 'Permintaan darah' : 'Pendaftaran pendonor',
+    title: widget.request ? 'Ajukan Permintaan Darah' : 'Pendaftaran Pendonor',
     child: ListView(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 22),
       children: [
-        Container(
-          padding: const EdgeInsets.all(17),
-          decoration: BoxDecoration(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF222222) : const Color(0xFFF3F3F3), borderRadius: BorderRadius.circular(10)),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(widget.request ? Icons.bloodtype_outlined : Icons.volunteer_activism_outlined, color: forest, size: 27),
-            const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(widget.request ? 'Formulir kebutuhan darah' : 'Formulir calon pendonor', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
-              const SizedBox(height: 4),
-              Text(widget.request ? 'Pilih kabupaten dan rumah sakit tujuan dari daftar.' : 'Pilih kabupaten/kota domisili dari daftar yang tersedia.', style: TextStyle(fontSize: 12, height: 1.4, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-            ])),
+        _stepper(),
+        const SizedBox(height: 20),
+        if (step == 0) _formContent()
+        else if (step == 1) _reviewContent()
+        else Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF0FAF4),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFCDE9D8)),
+          ),
+          child: Column(children: [
+            const Icon(Icons.check_circle_rounded, size: 54, color: Color(0xFF26965B)),
+            const SizedBox(height: 10),
+            Text('Permintaan berhasil dikirim',
+              style: GoogleFonts.fredoka(fontSize: 20, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text('Data telah disimpan. Dokumen pendukung tersimpan privat di Firebase Storage.',
+              textAlign: TextAlign.center, style: GoogleFonts.manrope(fontSize: 12, height: 1.4)),
           ]),
         ),
-        const SizedBox(height: 20),
-        Text('Informasi pribadi', style: GoogleFonts.fredoka(fontSize: 19, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
-        const SizedBox(height: 10),
-        _field(name, 'Nama lengkap', CupertinoIcons.person_fill),
-        const SizedBox(height: 11),
-        _field(phone, 'Nomor telepon / WhatsApp', CupertinoIcons.phone, keyboard: TextInputType.phone),
-        const SizedBox(height: 20),
-        Text('Informasi darah dan lokasi', style: GoogleFonts.fredoka(fontSize: 19, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
-        const SizedBox(height: 10),
-        DropdownButtonFormField<String>(
-          value: blood,
-          decoration: InputDecoration(
-            labelText: 'Golongan darah',
-            labelStyle: GoogleFonts.fredoka(fontSize: 14, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant),
-            floatingLabelStyle: GoogleFonts.fredoka(fontSize: 14, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.primary),
-            prefixIcon: const Icon(Icons.water_drop_outlined),
-          ),
-          items: types.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
-          onChanged: (v) => setState(() => blood = v ?? blood),
-        ),
-        const SizedBox(height: 11),
-        _selectionField(label: 'Kabupaten / kota', value: district, icon: Icons.location_city_outlined, onTap: _pickDistrict),
-        const SizedBox(height: 11),
-        _selectionField(label: widget.request ? 'Rumah sakit tujuan' : 'Rumah sakit terdekat (opsional)', value: hospital, icon: Icons.local_hospital_outlined, onTap: _pickHospital),
-        if (widget.request) ...[
-          const SizedBox(height: 11),
-          _selectionField(
-            label: 'Tanggal darah dibutuhkan',
-            value: requestedDate == null ? '' : _formatBloodRequestDate(requestedDate!.toIso8601String()),
-            icon: CupertinoIcons.calendar,
-            onTap: _pickRequestedDate,
-          ),
-          const SizedBox(height: 11),
-          TextField(
-            controller: diagnosis,
-            minLines: 2,
-            maxLines: 4,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              labelText: 'Diagnosa dokter',
-              hintText: 'Isi sesuai keterangan dokter',
-              alignLabelWithHint: true,
-              prefixIcon: const Padding(
-                padding: EdgeInsets.only(bottom: 30),
-                child: Icon(CupertinoIcons.doc_text),
+        if (step < 2) ...[
+          const SizedBox(height: 22),
+          Row(children: [
+            if (step == 1)
+              Expanded(child: OutlinedButton(
+                onPressed: saving ? null : () => setState(() => step = 0),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: const Text('Kembali'),
+              ))
+            else
+              const Spacer(),
+            const SizedBox(width: 10),
+            Expanded(flex: 2, child: FilledButton(
+              onPressed: saving ? null : () {
+                if (step == 0) {
+                  if (!_isValid() || !consent) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text(!_isValid()
+                        ? 'Lengkapi seluruh kolom wajib, termasuk dokumen pendukung.'
+                        : 'Centang persetujuan untuk melanjutkan.'),
+                    ));
+                    return;
+                  }
+                  setState(() => step = 1);
+                } else {
+                  _submit();
+                }
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFB72A45),
+                minimumSize: const Size(0, 50),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-          ),
-          const SizedBox(height: 11),
-          _selectionField(
-            label: 'Tempat donor darah (UTD / PMI)',
-            value: donorLocation,
-            icon: Icons.bloodtype_outlined,
-            onTap: _pickDonorLocation,
-          ),
-          const SizedBox(height: 4),
-          Padding(
-            padding: const EdgeInsets.only(left: 12),
-            child: Text(
-              'Pilih unit UTD/PMI yang melayani rumah sakit tujuan. Pilihan dibatasi sesuai rumah sakit dan wilayahnya.',
-              style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
-            ),
-          ),
-        ],
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF222222) : const Color(0xFFF3F3F3), borderRadius: BorderRadius.circular(9)),
-          child: CheckboxListTile(
-            value: showInDonorList,
-            onChanged: (value) => setState(() => showInDonorList = value ?? false),
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            title: Text(widget.request ? 'Tampilkan permintaan saya di daftar kebutuhan darah' : 'Tampilkan saya di daftar pendonor', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
-            subtitle: const Text('Jika dicentang, data ini dapat dilihat pengguna aplikasi lain. Jika tidak dicentang, data tidak ditampilkan secara publik.', style: TextStyle(fontSize: 11, height: 1.35)),
-          ),
-        ),
-        const SizedBox(height: 11),
-        TextField(controller: note, minLines: 3, maxLines: 5, decoration: const InputDecoration(labelText: 'Catatan tambahan (opsional)', alignLabelWithHint: true, prefixIcon: Padding(padding: EdgeInsets.only(bottom: 48), child: Icon(CupertinoIcons.doc_text)))),
-        const SizedBox(height: 18),
-        FilledButton(
-          style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 13), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
-          onPressed: () async {
-            if ([name.text, phone.text, district].any((v) => v.trim().isEmpty) ||
-                (widget.request && (hospital.isEmpty || donorLocation.isEmpty || requestedDate == null || diagnosis.text.trim().isEmpty))) {
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.request
-                  ? 'Lengkapi nama, nomor kontak, kabupaten/kota, rumah sakit, unit donor, tanggal kebutuhan, dan diagnosa dokter.'
-                  : 'Lengkapi nama, nomor kontak, dan kabupaten/kota.')));
-              return;
-            }
-            final form = <String, String>{
-              'type': widget.request ? 'Permintaan darah' : 'Calon pendonor',
-              'name': name.text.trim(), 'phone': phone.text.trim(),
-              'blood': blood.replaceAll('−', '-'), 'district': district, 'hospital': hospital,
-              'donorLocation': widget.request ? donorLocation : '',
-              'requestedDate': widget.request ? requestedDate!.toIso8601String().split('T').first : '',
-              'diagnosis': widget.request ? diagnosis.text.trim() : '',
-              'place': widget.request ? hospital : district, 'note': note.text.trim(),
-              'status': 'Menunggu', 'showInDonorList': showInDonorList.toString(), 'syncStatus': 'pending',
-            };
-            var remoteMessage = '';
-            try {
-              await _submitBloodPostRemote(form);
-              form['syncStatus'] = 'synced';
-              Store.forms.add(form); await Store.save();
-              remoteMessage = 'Kiriman berhasil dikirim.';
-            } catch (error) {
-              remoteMessage = 'Gagal menyimpan ke database: ${error.toString().replaceFirst('Exception: ', '')}';
-            }
-            if (!context.mounted) return;
-            showDialog<void>(context: context, builder: (d) => AlertDialog(
-              icon: const Icon(CupertinoIcons.check_mark_circled, color: forest, size: 34),
-              title: const Text('Formulir tersimpan'),
-              content: Text(remoteMessage),
-              actions: [FilledButton(onPressed: () { Navigator.pop(d); Navigator.pop(context); }, child: const Text('Selesai'))],
-            ));
-          },
-          child: const Text('Kirim formulir'),
-        ),
-        const SizedBox(height: 10),
-        const Text('Daftar pilihan rumah sakit disusun dari data terbuka. Periksa kembali nama dan lokasi rumah sakit sebelum mengirim permintaan.', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, height: 1.4, color: Colors.black54)),
+              child: saving
+                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                : Text(step == 0 ? 'Lanjut Konfirmasi' : (widget.request ? 'Kirim Permintaan Darah' : 'Kirim Pendaftaran'),
+                    style: GoogleFonts.manrope(fontWeight: FontWeight.w800)),
+            )),
+          ]),
+        ] else
+          Padding(padding: const EdgeInsets.only(top: 18), child: FilledButton(
+            onPressed: () => Navigator.pop(context),
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB72A45), minimumSize: const Size(0, 50)),
+            child: const Text('Selesai'),
+          )),
       ],
     ),
-  );
-
-  Widget _field(TextEditingController controller, String label, IconData icon, {TextInputType keyboard = TextInputType.text}) => TextField(
-    controller: controller, keyboardType: keyboard, decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon)),
   );
 }
 
