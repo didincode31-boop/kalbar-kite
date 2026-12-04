@@ -750,7 +750,7 @@ Future<void> _submitBloodPostRemote(Map<String, String> form, {PlatformFile? evi
     };
     if (evidenceContentType.isEmpty) throw Exception('Format dokumen harus PDF, JPG, atau PNG.');
     final safeName = evidenceFile.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
-    evidencePath = 'donor_documents/\${user.uid}/\${postRef.id}/$safeName';
+    evidencePath = 'donor_documents/${user.uid}/${postRef.id}/$safeName';
     try {
       await FirebaseStorage.instance.ref(evidencePath).putData(
         bytes,
