@@ -313,7 +313,7 @@ if(path==="public-settings"&&method==="GET"){
     contactEmail:String(data.contactEmail||""),
     contactWhatsapp:String(data.contactWhatsapp||""),
     contactWebsite:String(data.contactWebsite||""),
-    donorGroupWhatsapp:String(data.donorGroupWhatsapp||""),
+    donorGroupWhatsapp:String(data.donorGroupWhatsapp||""),donorBanner:data.donorBanner&&typeof data.donorBanner==="object"?{title:String(data.donorBanner.title||"Setetes darah, harapan baru"),subtitle:String(data.donorBanner.subtitle||"Temukan pendonor atau ajukan permintaan darah sesuai kebutuhan."),imageUrl:String(data.donorBanner.imageUrl||"")}:{},
     welcomeSlides:Array.isArray(data.welcomeSlides)?data.welcomeSlides.slice(0,3).map(slide=>({
       title:String(slide?.title||""),
       imageUrl:String(slide?.imageUrl||"")
