@@ -29,6 +29,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:open_filex/open_filex.dart';
@@ -727,32 +728,81 @@ String _formatBloodRequestDate(String raw) {
   return '${date.day} ${months[date.month - 1]} ${date.year}';
 }
 
-Future<void> _submitBloodPostRemote(Map<String, String> form) async {
+Future<void> _submitBloodPostRemote(Map<String, String> form, {PlatformFile? evidenceFile}) async {
   final user = _auth.currentUser;
   if (user == null) throw Exception('Silakan masuk untuk mengirim formulir.');
   final isDonor = form['type'] == 'Calon pendonor';
   final donorAvatar = await Store.resolveCurrentAvatar();
-  final ref = await _db.collection('blood_posts').add({
-    'ownerUid': user.uid, 'ownerEmail': user.email ?? '',
+  final postRef = _db.collection('blood_posts').doc();
+  String? evidencePath;
+  String evidenceContentType = '';
+  if (!isDonor) {
+    if (evidenceFile == null) throw Exception('Dokumen pendukung wajib dipilih.');
+    if (evidenceFile.size > 5 * 1024 * 1024) throw Exception('Ukuran dokumen maksimal 5 MB.');
+    final bytes = evidenceFile.bytes;
+    if (bytes == null || bytes.isEmpty) throw Exception('File dokumen tidak dapat dibaca. Pilih ulang file tersebut.');
+    final extension = (evidenceFile.extension ?? '').toLowerCase();
+    evidenceContentType = switch (extension) {
+      'pdf' => 'application/pdf',
+      'jpg' || 'jpeg' => 'image/jpeg',
+      'png' => 'image/png',
+      _ => '',
+    };
+    if (evidenceContentType.isEmpty) throw Exception('Format dokumen harus PDF, JPG, atau PNG.');
+    final safeName = evidenceFile.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+    evidencePath = 'donor_documents/\${user.uid}/\${postRef.id}/$safeName';
+    try {
+      await FirebaseStorage.instance.ref(evidencePath).putData(
+        bytes,
+        SettableMetadata(contentType: evidenceContentType, customMetadata: {
+          'ownerUid': user.uid,
+          'bloodPostId': postRef.id,
+          'visibility': 'private',
+        }),
+      ).timeout(const Duration(seconds: 60));
+    } catch (error) {
+      throw Exception('Dokumen gagal disimpan secara privat. Pastikan Firebase Storage aktif dan storage.rules terbaru sudah dipublikasikan. $error');
+    }
+  }
+  final publicData = <String, dynamic>{
+    'ownerUid': user.uid,
+    'ownerEmail': user.email ?? '',
     'post_type': isDonor ? 'donor' : 'request',
-    'name': form['name'] ?? '', 'phone': form['phone'] ?? '',
+    'name': form['name'] ?? '',
+    'phone': form['phone'] ?? '',
     'blood_type': (form['blood'] ?? '').replaceAll('−', '-'),
     'location': [form['district'], form['hospital']].where((v) => (v ?? '').isNotEmpty).join(' • '),
-    'district': form['district'] ?? '', 'hospital': form['hospital'] ?? '',
+    'district': form['district'] ?? '',
+    'hospital': form['hospital'] ?? '',
     'donor_location': form['donorLocation'] ?? '',
     'show_in_list': form['showInDonorList'] == 'true',
     'notes': form['note'] ?? '',
-    'diagnosis': form['diagnosis'] ?? '',
     'requested_date': form['requestedDate'] ?? '',
-    // Donor yang memilih tampil langsung dipublikasikan.
-    // Permintaan darah dan donor privat tetap menunggu admin.
     'status': form['showInDonorList'] == 'true' ? 'approved' : 'pending',
-    // Simpan snapshot avatar di posting donor agar kartu tetap punya foto
-    // meskipun profil publik lama belum tersinkron.
     'avatarUrl': donorAvatar,
     'createdAt': FieldValue.serverTimestamp(),
-  });
-  form['cloudId'] = ref.id; form['syncStatus'] = 'synced';
+  };
+  final batch = _db.batch()..set(postRef, publicData);
+  if (!isDonor) {
+    batch.set(postRef.collection('private').doc('medical'), {
+      'diagnosis': form['diagnosis'] ?? '',
+      'storagePath': evidencePath,
+      'fileName': evidenceFile?.name ?? '',
+      'contentType': evidenceContentType,
+      'ownerUid': user.uid,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  }
+  try {
+    await batch.commit().timeout(const Duration(seconds: 20));
+  } catch (error) {
+    if (evidencePath != null) {
+      try { await FirebaseStorage.instance.ref(evidencePath).delete(); } catch (_) {}
+    }
+    rethrow;
+  }
+  form['cloudId'] = postRef.id;
+  form['syncStatus'] = 'synced';
 }
 
 Future<List<Map<String, String>>> _loadRemoteBloodPosts() async {
@@ -807,7 +857,6 @@ Future<List<Map<String, String>>> _loadRemoteBloodPosts() async {
       'hospital': (item['hospital'] ?? '').toString(),
       'donorLocation': (item['donor_location'] ?? '').toString(),
       'note': (item['notes'] ?? '').toString(),
-      'diagnosis': (item['diagnosis'] ?? '').toString(),
       'requestedDate': (item['requested_date'] ?? '').toString(),
       'showInDonorList': 'true',
     };
