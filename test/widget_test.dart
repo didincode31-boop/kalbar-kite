@@ -3,6 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kalbarku/main.dart';
 
 void main() {
+  testWidgets('Form donor menampilkan tiga tahap alur permintaan', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: DonorForm(request: true)));
+    expect(find.text('Isi Formulir'), findsOneWidget);
+    expect(find.text('Konfirmasi'), findsOneWidget);
+    expect(find.text('Selesai'), findsOneWidget);
+    expect(find.text('Ajukan Permintaan Darah'), findsOneWidget);
+  });
+
   testWidgets('Kalbar Kite menampilkan halaman login', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: Login()));
     // Brand text is intentionally removed from the login background image.
