@@ -576,6 +576,18 @@ service cloud.firestore {
         || (signedIn() && resource.data.status == 'approved');
 
       allow update, delete: if isAdmin();
+
+      // Diagnosis and medical document metadata are owner/admin-only.
+      match /private/{privateId} {
+        allow read: if isAdmin()
+          || (signedIn()
+            && get(/databases/$(database)/documents/blood_posts/$(postId)).data.ownerUid == request.auth.uid);
+        allow create: if signedIn()
+          && get(/databases/$(database)/documents/blood_posts/$(postId)).data.ownerUid == request.auth.uid
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['diagnosis','storagePath','fileName','contentType','ownerUid','createdAt']);
+        allow update, delete: if isAdmin();
+      }
     }
   }
 }
