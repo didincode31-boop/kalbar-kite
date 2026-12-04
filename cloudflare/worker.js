@@ -202,6 +202,26 @@ async function sendFcmNotification(project,sa,rows,title,body,imageUrl=""){
 }
 
 function json(data,status=200){return new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"strict-origin-when-cross-origin","x-frame-options":"DENY","permissions-policy":"camera=(), microphone=(), geolocation=()","cross-origin-resource-policy":"same-origin","strict-transport-security":"max-age=31536000; includeSubDomains"}})}
+async function findCommonsTourismImage(placeName){
+  const apiUrl=new URL("https://commons.wikimedia.org/w/api.php");
+  apiUrl.search=new URLSearchParams({
+    action:"query",format:"json",generator:"search",gsrnamespace:"6",
+    gsrsearch:placeName+" Kalimantan Barat",gsrlimit:"6",
+    prop:"imageinfo",iiprop:"url|extmetadata",iiurlwidth:"1200"
+  }).toString();
+  const response=await fetch(apiUrl.toString(),{headers:{"Accept":"application/json","User-Agent":"KalbarKite/1.0 (tourism information; contact via app administrator)"}});
+  if(!response.ok)return null;
+  const payload=await response.json(),pages=Object.values(payload.query?.pages||{});
+  const clean=value=>String(value||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&#039;/g,"'").replace(/&quot;/g,'"').replace(/\\s+/g," ").trim();
+  const allowed=/^(CC BY|CC BY-SA|CC0|Public domain|PD-|PDM)/i;
+  for(const page of pages){
+    const info=page.imageinfo?.[0],meta=info?.extmetadata||{},license=clean(meta.LicenseShortName?.value||meta.License?.value||"");
+    const title=String(page.title||"");
+    if(!info?.thumburl||!info?.descriptionurl||!allowed.test(license))continue;
+    return {imageUrl:info.thumburl,imageSourceUrl:info.descriptionurl,imageTitle:title.replace(/^File:/,""),imageAuthor:clean(meta.Artist?.value||meta.Credit?.value||""),imageLicense:license,imageLicenseUrl:clean(meta.LicenseUrl?.value||""),imageSourceName:"Wikimedia Commons",imageVerificationStatus:"needs_review"};
+  }
+  return null;
+}
 async function handleApi(request,env){const requestUrl=new URL(request.url),origin=request.headers.get("origin"),fetchSite=request.headers.get("sec-fetch-site"),allowedMethods=new Set(["GET","POST","PATCH","DELETE"]);if(!allowedMethods.has(request.method))throw Object.assign(Error("Metode tidak diizinkan."),{status:405});if(origin&&origin!==requestUrl.origin)throw Object.assign(Error("Permintaan lintas-origin ditolak."),{status:403});if(fetchSite==="cross-site")throw Object.assign(Error("Permintaan lintas-situs ditolak."),{status:403});const contentLength=Number(request.headers.get("content-length")||0);if(contentLength>1048576)throw Object.assign(Error("Ukuran permintaan melebihi batas 1 MB."),{status:413});const project=env.FIREBASE_PROJECT_ID,sa=JSON.parse(env.FIREBASE_SERVICE_ACCOUNT||"{}");if(!project||sa.project_id!==project)throw Object.assign(Error("Konfigurasi Worker belum lengkap. Periksa FIREBASE_PROJECT_ID dan FIREBASE_SERVICE_ACCOUNT."),{status:503});const access=await getAccessToken(sa),url=new URL(request.url),path=url.pathname.replace(/^\/api\/?/,""),method=request.method;if(path==="social-notification"&&method==="POST")return await handleSocialNotification(request,env,project,access);
 
 if(path==="tourism-google-photo"&&method==="GET"){
@@ -225,6 +245,32 @@ if(path==="tourism-places"&&method==="GET"){
   return json({items,banner:tourismBanners[category]||null,authenticated:true});
 }
 const actor=await verifyAdmin(request,env,project,access);
+if(path==="import-tourism-seed"&&method==="POST"){
+  const sourceUrl="https://raw.githubusercontent.com/didincode31-boop/kalbar-kite/feature/wisata-alam-budaya/assets/data/west_kalimantan_tourism_seed.json";
+  const sourceResponse=await fetch(sourceUrl,{headers:{"Accept":"application/json"}});
+  if(!sourceResponse.ok)throw Object.assign(Error("File data wisata awal tidak dapat diambil dari GitHub."),{status:502});
+  const seed=await sourceResponse.json();
+  if(!Array.isArray(seed)||seed.length>100)throw Object.assign(Error("Format data wisata awal tidak valid."),{status:502});
+  const existingRows=await query(project,access,"tourism_places",null,null,5000);
+  const existingIds=new Set(existingRows.map(row=>row.id));
+  const existingNames=new Set(existingRows.map(row=>String(row.data?.name||"").trim().toLowerCase()));
+  const writes=[];let skipped=0,imagesFound=0;
+  for(const item of seed){
+    const id=String(item.id||"").trim(),name=String(item.name||"").trim();
+    if(!id||!name||existingIds.has(id)||existingNames.has(name.toLowerCase())){skipped++;continue;}
+    let image=null;
+    try{image=await findCommonsTourismImage(name)}catch(error){console.error("Commons image lookup gagal:",name,error.message)}
+    const data={...item,id,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),
+      verificationStatus:"source_linked",rating:null,reviewCount:0,ratingSource:"community",
+      imageVerificationStatus:image?"needs_review":"not_found"};
+    if(image){Object.assign(data,image);imagesFound++;}
+    writes.push({id,data});
+    existingIds.add(id);existingNames.add(name.toLowerCase());
+  }
+  const created=await commitDocs(project,access,"tourism_places",writes);
+  await audit(project,access,actor,"import_tourism_seed","tourism_places",{created,skipped,imagesFound,total:seed.length});
+  return json({ok:true,created,skipped,imagesFound,total:seed.length,stored:existingRows.length+created});
+}
 if(path==="me"&&method==="GET")return json({uid:actor.uid,email:actor.email,profile:actor.profile,isOwner:actor.uid===String(env.KALBAR_OWNER_UID||"")});
 if(path==="tourism-google-details"&&method==="GET"){
   const placeId=String(url.searchParams.get("placeId")||"").trim();
@@ -831,10 +877,11 @@ function renderTourismPlacesAdmin(items=[],settings={}) {
   };
   const icons=[["waterfall","Air terjun"],["mountain","Gunung"],["lake","Danau"],["forest","Hutan"],["heritage","Warisan budaya"],["museum","Museum"],["festival","Festival"],["other","Lainnya"]];
   const render=()=>{
-    c.innerHTML='<div class="toolbar"><div><strong>Destinasi wisata</strong><div class="muted">'+places.length+' destinasi · Data tampil langsung di aplikasi selama status Published.</div></div><div class="toolbar-actions"><button id="addTourismPlace"><i class="ph ph-plus"></i> Tambah destinasi</button></div></div>'+
+    c.innerHTML='<div class="toolbar"><div><strong>Destinasi wisata</strong><div class="muted">'+places.length+' destinasi · Data tampil langsung di aplikasi selama status Published.</div></div><div class="toolbar-actions"><button id="importTourismSeed" class="secondary"><i class="ph ph-download-simple"></i> Impor data awal + foto Commons</button><button id="addTourismPlace"><i class="ph ph-plus"></i> Tambah destinasi</button></div></div>'+
       '<div class="card" style="margin-bottom:18px;padding:18px"><h2>Banner Wisata Alam & Budaya</h2><p class="muted">Judul, deskripsi, dan background banner dapat diganti tanpa membangun ulang APK.</p><div class="grid">'+["alam","budaya"].map(type=>'<section><h3>'+(type==="alam"?"Wisata Alam":"Wisata Budaya")+'</h3><label class="field">Judul<input id="bannerTitle_'+type+'" maxlength="100" value="'+esc(banners[type]?.title||"")+'"></label><label class="field">Deskripsi<input id="bannerSubtitle_'+type+'" maxlength="180" value="'+esc(banners[type]?.subtitle||"")+'"></label><label class="field upload-field">Gambar background<input type="file" id="bannerImage_'+type+'" accept="image/*"><small>Upload JPG, PNG, atau WEBP. Maksimal 7,5 MB.</small>'+(safeWebUrl(banners[type]?.imageUrl)?'<img class="upload-preview" src="'+esc(banners[type].imageUrl)+'" alt="Pratinjau banner">':'')+'</label></section>').join("")+'</div><div class="toolbar-actions"><button id="saveTourismBanners">Simpan banner</button></div></div>'+
       '<div class="records-list">'+(places.length?places.map((x,i)=>'<article class="record-row"><div class="record-identity">'+(safeWebUrl(x.imageUrl)?'<img class="record-avatar" src="'+esc(x.imageUrl)+'" alt="">':'<span class="record-avatar"><i class="ph ph-tree"></i></span>')+'<div class="record-copy"><div class="record-title">'+esc(x.name||"Destinasi wisata")+'</div><div class="record-subtitle">'+esc(x.category==="alam"?"Wisata Alam":"Wisata Budaya")+" · "+esc(x.location||"Lokasi belum diisi")+'</div></div></div><div class="record-detail">'+esc(x.subtype||"Lainnya")+" · "+(Number.isFinite(Number(x.rating))&&x.rating!==""?esc(Number(x.rating).toFixed(1))+" ★":"Belum ada rating")+'</div><div class="record-actions"><button class="secondary" data-edit-tourism="'+i+'">Edit</button><button class="danger" data-delete-tourism="'+i+'">Hapus</button></div></article>').join(""):'<div class="empty">Belum ada destinasi. Tambahkan data yang sudah diverifikasi.</div>')+'</div>';
     $("#addTourismPlace").onclick=()=>edit(-1);
+    $("#importTourismSeed").onclick=async()=>{const button=$("#importTourismSeed");button.disabled=true;button.textContent="Mengimpor dan mencari foto…";try{const result=await api("import-tourism-seed",{method:"POST",body:"{}"});toast("Impor selesai: "+result.created+" destinasi baru, "+result.imagesFound+" kandidat foto Commons, "+result.skipped+" dilewati.");load()}catch(error){toast(error.message);button.disabled=false;button.innerHTML='<i class="ph ph-download-simple"></i> Coba impor lagi'}};
     c.querySelectorAll("[data-edit-tourism]").forEach(b=>b.onclick=()=>edit(Number(b.dataset.editTourism)));
     c.querySelectorAll("[data-delete-tourism]").forEach(b=>b.onclick=async()=>{const place=places[Number(b.dataset.deleteTourism)];if(!place||!confirm("Hapus destinasi "+place.name+"?"))return;try{await api("collection/tourism_places/"+encodeURIComponent(place.id),{method:"DELETE"});toast("Destinasi dihapus.");places=places.filter(x=>x.id!==place.id);render()}catch(error){toast(error.message)}});
     $("#saveTourismBanners").onclick=saveBanners;
