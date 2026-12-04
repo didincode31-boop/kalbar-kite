@@ -361,6 +361,12 @@ if(path==="public-settings"&&method==="PATCH"){
       updates[key]=value;
     }
   }
+  if(Object.prototype.hasOwnProperty.call(input,"donorBanner")){
+    const banner=input.donorBanner||{},title=String(banner.title||"").trim(),subtitle=String(banner.subtitle||"").trim(),imageUrl=String(banner.imageUrl||"").trim();
+    if(title.length>100||subtitle.length>180)throw Object.assign(Error("Judul banner donor maksimal 100 karakter dan deskripsi maksimal 180 karakter."),{status:400});
+    if(imageUrl&&(!imageUrl.startsWith("https://res.cloudinary.com/nviwtrl2/")||imageUrl.length>2048))throw Object.assign(Error("Gambar banner donor harus diunggah dari dashboard Worker."),{status:400});
+    updates.donorBanner={title,subtitle,imageUrl};
+  }
   if(Object.prototype.hasOwnProperty.call(input,"welcomeSlides")){
     if(!Array.isArray(input.welcomeSlides)||input.welcomeSlides.length>3)throw Object.assign(Error("Banner harus berisi maksimal 3 slide."),{status:400});
     updates.welcomeSlides=input.welcomeSlides.map(slide=>{
@@ -726,6 +732,15 @@ function renderAdminSettings(publicSettings={}){
     '<label class="field full">Kebijakan Privasi<textarea name="privacyPolicyContent" rows="10" maxlength="12000" placeholder="Tulis kebijakan privasi resmi aplikasi.">'+esc(publicSettings.privacyPolicyContent||"")+'</textarea></label>'+
     '<div class="field full"><button type="submit">Simpan konten aplikasi</button></div></form>'+
     '<p class="muted settings-note">Disimpan di app_config/public dan ditampilkan pada menu Pusat Bantuan serta Kebijakan Privasi di aplikasi.</p>';
+  const donorBanner=publicSettings.donorBanner||{};
+  const donorBannerForm='<form id="donorBannerForm" class="formgrid">'+
+    '<label class="field full">Judul banner<input name="title" maxlength="100" value="'+esc(donorBanner.title||"Setetes darah, harapan baru")+'"></label>'+
+    '<label class="field full">Deskripsi banner<textarea name="subtitle" maxlength="180">'+esc(donorBanner.subtitle||"Temukan pendonor atau ajukan permintaan darah sesuai kebutuhan.")+'</textarea></label>'+
+    '<label class="field full upload-field">Gambar banner donor<input name="image" type="file" accept="image/*" data-image-file><small>JPG, PNG, WEBP · maksimal 7,5 MB.</small>'+
+    (donorBanner.imageUrl?'<img class="upload-preview" data-upload-preview src="'+esc(donorBanner.imageUrl)+'" alt="Pratinjau banner donor">':'<img class="upload-preview" data-upload-preview alt="Pratinjau banner donor" hidden>')+'</label>'+
+    (donorBanner.imageUrl?'<label class="field full"><span><input name="removeImage" type="checkbox"> Hapus gambar banner</span></label>':'')+
+    '<div class="field full"><button type="submit">Simpan banner donor darah</button></div></form>'+
+    '<p class="muted settings-note">Gambar diunggah dari Worker ke Cloudinary lalu ditampilkan di halaman Donor Darah aplikasi.</p>';
   const savedSlides=Array.isArray(publicSettings.welcomeSlides)?publicSettings.welcomeSlides:[];
   const bannerFields=Array.from({length:3},(_,index)=>{
     const slide=savedSlides[index]||{},image=slide.imageUrl||"";
@@ -751,6 +766,19 @@ function renderAdminSettings(publicSettings={}){
     
     card("Poster agenda","Atur gambar cadangan untuk agenda lama tanpa poster. Setiap event juga bisa memiliki gambar sendiri.",eventFallbackForm)+
     card("Konten & kebijakan aplikasi","Kelola halaman bantuan dan kebijakan privasi untuk pengguna aplikasi.",contentForm)+'</div>';bindImagePreviews(c);
+  $("#donorBannerForm").onsubmit=async e=>{
+    e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),data=new FormData(form);
+    button.disabled=true;button.textContent="Mengunggah banner donor…";
+    try{
+      let imageUrl=donorBanner.imageUrl||"",file=data.get("image");
+      if(file instanceof File&&file.size)imageUrl=await uploadImage(file);
+      else if(data.has("removeImage"))imageUrl="";
+      const next={title:String(data.get("title")||"").trim(),subtitle:String(data.get("subtitle")||"").trim(),imageUrl};
+      await api("public-settings",{method:"PATCH",body:JSON.stringify({data:{donorBanner:next}})});
+      toast("Banner Donor Darah berhasil disimpan.");await load();
+    }catch(error){toast(error.message)}
+    finally{button.disabled=false;button.textContent="Simpan banner donor darah"}
+  };
   $("#eventFallbackForm").onsubmit=async e=>{
     e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),data=new FormData(form);
     button.disabled=true;button.textContent="Mengunggah poster…";
