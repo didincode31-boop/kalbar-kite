@@ -15,10 +15,11 @@ Project menggunakan Firebase Authentication (Email/Password) dan Cloud Firestore
 3. Di pengaturan aplikasi Android Firebase, pastikan package name `com.example.kalbarku` cocok dengan aplikasi yang dibangun.
 4. Tambahkan SHA-1 dari signing certificate APK. Workflow menampilkan hasil `signingReport` di log Actions.
 5. Setelah Google aktif dan SHA-1 ditambahkan, unduh ulang `google-services.json` dari Project settings → Your apps, lalu ganti file `google-services.json` di repository. File baru harus memuat OAuth client, bukan `oauth_client: []`.
-6. Di **Firestore Database → Rules**, salin isi file `firestore.rules` dari repository dan tekan **Publish**.
-7. Collection `follows` dibuat otomatis oleh Firestore saat pengguna pertama kali menekan Ikuti. Jangan membuat collection atau dokumen Follow manual.
-8. Balasan/reaksi story menggunakan satu dokumen per UID per story agar satu akun hanya dapat mengirim satu balasan atau reaksi pada story yang sama.
-9. Profil publik disimpan di `public_profiles`; data privat akun disimpan di `profiles`.
+6. Di **Firestore Database → Rules**, salin isi file `firestore.rules` dari repository dan tekan **Publish**. Aturan ini juga menjaga diagnosis dan metadata dokumen donor tetap privat.
+7. Aktifkan **Firebase Storage**, lalu di **Storage → Rules** salin isi `storage.rules` dari repository dan tekan **Publish**. Bukti medis permintaan darah hanya dapat dibaca akun pemiliknya; file dibatasi 5 MB dengan format PDF/JPG/PNG.
+8. Collection `follows` dibuat otomatis oleh Firestore saat pengguna pertama kali menekan Ikuti. Jangan membuat collection atau dokumen Follow manual.
+9. Balasan/reaksi story menggunakan satu dokumen per UID per story agar satu akun hanya dapat mengirim satu balasan atau reaksi pada story yang sama.
+10. Profil publik disimpan di `public_profiles`; data privat akun disimpan di `profiles`.
 
 ### Follow
 
