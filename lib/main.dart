@@ -732,26 +732,46 @@ Future<void> _submitBloodPostRemote(Map<String, String> form, {PlatformFile? evi
   final user = _auth.currentUser;
   if (user == null) throw Exception('Silakan masuk untuk mengirim formulir.');
   final isDonor = form['type'] == 'Calon pendonor';
-  final donorAvatar = await Store.resolveCurrentAvatar();
   final postRef = _db.collection('blood_posts').doc();
   String? evidencePath;
-  String evidenceContentType = '';
-  if (!isDonor) {
-    if (evidenceFile == null) throw Exception('Dokumen pendukung wajib dipilih.');
-    if (evidenceFile.size > 5 * 1024 * 1024) throw Exception('Ukuran dokumen maksimal 5 MB.');
-    final bytes = evidenceFile.bytes;
-    if (bytes == null || bytes.isEmpty) throw Exception('File dokumen tidak dapat dibaca. Pilih ulang file tersebut.');
-    final extension = (evidenceFile.extension ?? '').toLowerCase();
-    evidenceContentType = switch (extension) {
-      'pdf' => 'application/pdf',
-      'jpg' || 'jpeg' => 'image/jpeg',
-      'png' => 'image/png',
-      _ => '',
-    };
-    if (evidenceContentType.isEmpty) throw Exception('Format dokumen harus PDF, JPG, atau PNG.');
-    final safeName = evidenceFile.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
-    evidencePath = 'donor_documents/${user.uid}/${postRef.id}/$safeName';
+  var evidenceUploaded = false;
+  var stage = 'menyiapkan data formulir';
+
+  Future<void> rollback() async {
+    try { await postRef.collection('private').doc('contact').delete(); } catch (_) {}
+    try { await postRef.collection('private').doc('medical').delete(); } catch (_) {}
+    try { await postRef.delete(); } catch (_) {}
+    if (evidenceUploaded && evidencePath != null) {
+      try { await FirebaseStorage.instance.ref(evidencePath).delete(); } catch (_) {}
+    }
+  }
+
+  try {
+    var donorAvatar = '';
     try {
+      donorAvatar = await Store.resolveCurrentAvatar().timeout(const Duration(seconds: 10));
+    } catch (error) {
+      debugPrint('Avatar pemohon dilewati saat kirim formulir: $error');
+    }
+
+    String evidenceContentType = '';
+    if (!isDonor) {
+      stage = 'memvalidasi dokumen pendukung';
+      if (evidenceFile == null) throw Exception('Dokumen pendukung wajib dipilih.');
+      if (evidenceFile.size > 5 * 1024 * 1024) throw Exception('Ukuran dokumen maksimal 5 MB.');
+      final bytes = evidenceFile.bytes;
+      if (bytes == null || bytes.isEmpty) throw Exception('File dokumen tidak dapat dibaca. Pilih ulang file tersebut.');
+      final extension = (evidenceFile.extension ?? '').toLowerCase();
+      evidenceContentType = switch (extension) {
+        'pdf' => 'application/pdf',
+        'jpg' || 'jpeg' => 'image/jpeg',
+        'png' => 'image/png',
+        _ => '',
+      };
+      if (evidenceContentType.isEmpty) throw Exception('Format dokumen harus PDF, JPG, atau PNG.');
+      final safeName = evidenceFile.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+      evidencePath = 'donor_documents/${user.uid}/${postRef.id}/$safeName';
+      stage = 'mengunggah dokumen privat ke Firebase Storage';
       await FirebaseStorage.instance.ref(evidencePath).putData(
         bytes,
         SettableMetadata(contentType: evidenceContentType, customMetadata: {
@@ -760,35 +780,38 @@ Future<void> _submitBloodPostRemote(Map<String, String> form, {PlatformFile? evi
           'visibility': 'private',
         }),
       ).timeout(const Duration(seconds: 60));
-    } catch (error) {
-      throw Exception('Dokumen gagal disimpan secara privat. Pastikan Firebase Storage aktif dan storage.rules terbaru sudah dipublikasikan. $error');
+      evidenceUploaded = true;
     }
-  }
-  final publicData = <String, dynamic>{
-    'ownerUid': user.uid,
-    'post_type': isDonor ? 'donor' : 'request',
-    'name': form['name'] ?? '',
-    'blood_type': (form['blood'] ?? '').replaceAll('−', '-'),
-    'location': [form['district'], form['hospital']].where((v) => (v ?? '').isNotEmpty).join(' • '),
-    'district': form['district'] ?? '',
-    'hospital': form['hospital'] ?? '',
-    'donor_location': form['donorLocation'] ?? '',
-    'show_in_list': form['showInDonorList'] == 'true',
-    'requested_date': form['requestedDate'] ?? '',
-    'units_needed': isDonor ? 0 : (int.tryParse(form['unitsNeeded'] ?? '') ?? 1),
-    'status': isDonor && form['showInDonorList'] == 'true' ? 'approved' : 'pending',
-    'avatarUrl': donorAvatar,
-    'createdAt': FieldValue.serverTimestamp(),
-  };
-  await postRef.set(publicData).timeout(const Duration(seconds: 20));
-  try {
+
+    final publicData = <String, dynamic>{
+      'ownerUid': user.uid,
+      'post_type': isDonor ? 'donor' : 'request',
+      'name': form['name'] ?? '',
+      'blood_type': (form['blood'] ?? '').replaceAll('−', '-'),
+      'location': [form['district'], form['hospital']].where((v) => (v ?? '').isNotEmpty).join(' • '),
+      'district': form['district'] ?? '',
+      'hospital': form['hospital'] ?? '',
+      'donor_location': form['donorLocation'] ?? '',
+      'show_in_list': form['showInDonorList'] == 'true',
+      'requested_date': form['requestedDate'] ?? '',
+      'units_needed': isDonor ? 0 : (int.tryParse(form['unitsNeeded'] ?? '') ?? 1),
+      'status': isDonor && form['showInDonorList'] == 'true' ? 'approved' : 'pending',
+      'avatarUrl': donorAvatar,
+      'createdAt': FieldValue.serverTimestamp(),
+    };
+    stage = 'menyimpan data utama ke Firestore';
+    await postRef.set(publicData).timeout(const Duration(seconds: 20));
+
+    stage = 'menyimpan kontak privat ke Firestore';
     await postRef.collection('private').doc('contact').set({
       'phone': form['phone'] ?? '',
       'notes': form['note'] ?? '',
       'ownerUid': user.uid,
       'createdAt': FieldValue.serverTimestamp(),
     }).timeout(const Duration(seconds: 20));
+
     if (!isDonor) {
+      stage = 'menyimpan diagnosis dan metadata dokumen privat ke Firestore';
       await postRef.collection('private').doc('medical').set({
         'diagnosis': form['diagnosis'] ?? '',
         'storagePath': evidencePath,
@@ -798,17 +821,16 @@ Future<void> _submitBloodPostRemote(Map<String, String> form, {PlatformFile? evi
         'createdAt': FieldValue.serverTimestamp(),
       }).timeout(const Duration(seconds: 20));
     }
-  } catch (error) {
-    try { await postRef.collection('private').doc('contact').delete(); } catch (_) {}
-    try { await postRef.collection('private').doc('medical').delete(); } catch (_) {}
-    try { await postRef.delete(); } catch (_) {}
-    if (evidencePath != null) {
-      try { await FirebaseStorage.instance.ref(evidencePath).delete(); } catch (_) {}
-    }
+    form['cloudId'] = postRef.id;
+    form['syncStatus'] = 'synced';
+  } on FirebaseException catch (error) {
+    await rollback();
+    final detail = (error.message ?? '').trim();
+    throw Exception('Firebase gagal saat $stage (kode: ${error.code})${detail.isEmpty ? '' : ': $detail'}. Periksa aturan Firebase yang sudah dipublikasikan dan konfigurasi Storage bucket.');
+  } catch (_) {
+    await rollback();
     rethrow;
   }
-  form['cloudId'] = postRef.id;
-  form['syncStatus'] = 'synced';
 }
 
 Future<List<Map<String, String>>> _loadRemoteBloodPosts() async {
@@ -7930,9 +7952,6 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
         ),
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: borderColor ?? tint.withValues(alpha:.18), width: 1.15),
-        boxShadow: [
-          BoxShadow(color: tint.withValues(alpha:.06), blurRadius: 12, offset: const Offset(0, 4)),
-        ],
       ),
       child: child,
     );
@@ -8604,14 +8623,17 @@ class _DonorFormState extends State<DonorForm> {
     ]),
   );
 
-  InputDecoration _decoration(String label, IconData icon) => InputDecoration(
-    labelText: label,
-    prefixIcon: Icon(icon),
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(11),
-      borderSide: const BorderSide(color: Color(0xFFD4D8DF)),
-    ),
+  InputDecoration _decoration(String hint, IconData icon) => InputDecoration(
+    hintText: hint,
+    hintStyle: GoogleFonts.fredoka(fontSize: 13, fontWeight: FontWeight.w400, color: const Color(0xFF9299A5)),
+    prefixIcon: Icon(icon, size: 20),
+    filled: true,
+    fillColor: Theme.of(context).colorScheme.surface,
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: BorderSide.none),
+    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13),
+      borderSide: const BorderSide(color: Color(0xFFDDE1E7))),
+    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13),
+      borderSide: const BorderSide(color: Color(0xFFB72A45), width: 1.4)),
   );
 
   Widget _field(TextEditingController controller, String label, IconData icon,
@@ -8619,6 +8641,7 @@ class _DonorFormState extends State<DonorForm> {
     controller: controller,
     keyboardType: keyboard,
     textCapitalization: TextCapitalization.sentences,
+    style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface),
     decoration: _decoration(label, icon),
   );
 
@@ -8629,9 +8652,10 @@ class _DonorFormState extends State<DonorForm> {
     onTap: onTap,
     borderRadius: BorderRadius.circular(11),
     child: InputDecorator(
-      decoration: _decoration(label, icon).copyWith(suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded)),
+      decoration: _decoration('Pilih ${label.replaceAll(' *', '')}', icon)
+          .copyWith(suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded)),
       child: Text(
-        value.isEmpty ? 'Pilih $label' : value,
+        value,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w600,
@@ -8673,11 +8697,11 @@ class _DonorFormState extends State<DonorForm> {
   Widget _formContent() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     _sectionHeader('01. Informasi Pemohon', Icons.person_outline_rounded),
     const SizedBox(height: 12),
-    Text('Nama lengkap', style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w800)),
+    Text('Nama lengkap', style: GoogleFonts.fredoka(fontSize: 13, fontWeight: FontWeight.w600)),
     const SizedBox(height: 5),
     _field(name, 'Masukkan nama lengkap', Icons.person_outline),
     const SizedBox(height: 12),
-    Text('Nomor telepon / WhatsApp', style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w800)),
+    Text('Nomor telepon / WhatsApp', style: GoogleFonts.fredoka(fontSize: 13, fontWeight: FontWeight.w600)),
     const SizedBox(height: 5),
     _field(phone, 'Contoh: 081234567890', Icons.phone_outlined, keyboard: TextInputType.phone),
     const SizedBox(height: 18),
@@ -8697,7 +8721,7 @@ class _DonorFormState extends State<DonorForm> {
       value: hospital, icon: Icons.local_hospital_outlined, onTap: _pickHospital),
     if (widget.request) ...[
       const SizedBox(height: 12),
-      Text('Jumlah kantong darah *', style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w800)),
+      Text('Jumlah kantong darah *', style: GoogleFonts.fredoka(fontSize: 13, fontWeight: FontWeight.w600)),
       const SizedBox(height: 5),
       TextField(
         controller: unitsNeeded,
@@ -8718,12 +8742,12 @@ class _DonorFormState extends State<DonorForm> {
     _sectionHeader('03. Informasi Tambahan', Icons.description_outlined),
     const SizedBox(height: 12),
     if (widget.request) ...[
-      Text('Diagnosis dokter *', style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w800)),
+      Text('Diagnosis dokter *', style: GoogleFonts.fredoka(fontSize: 13, fontWeight: FontWeight.w600)),
       const SizedBox(height: 5),
       TextField(controller: diagnosis, minLines: 2, maxLines: 4,
         decoration: _decoration('Masukkan diagnosis dari dokter', Icons.medical_information_outlined).copyWith(alignLabelWithHint: true)),
       const SizedBox(height: 12),
-      Text('Unggah dokumen pendukung *', style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w800)),
+      Text('Unggah dokumen pendukung *', style: GoogleFonts.fredoka(fontSize: 13, fontWeight: FontWeight.w600)),
       const SizedBox(height: 6),
       Container(
         padding: const EdgeInsets.all(13),
@@ -8803,7 +8827,7 @@ class _DonorFormState extends State<DonorForm> {
     padding: const EdgeInsets.only(bottom: 10),
     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SizedBox(width: 125, child: Text(title,
-        style: GoogleFonts.manrope(fontSize: 11, fontWeight: FontWeight.w800))),
+        style: GoogleFonts.fredoka(fontSize: 12, fontWeight: FontWeight.w600))),
       const SizedBox(width: 8),
       Expanded(child: Text(value, style: GoogleFonts.manrope(fontSize: 11.5))),
     ]),
@@ -8846,9 +8870,22 @@ class _DonorFormState extends State<DonorForm> {
       children: [
         _stepper(),
         const SizedBox(height: 20),
-        if (step == 0) _formContent()
-        else if (step == 1) _reviewContent()
-        else Container(
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 260),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(begin: const Offset(0, .025), end: Offset.zero).animate(animation),
+              child: child,
+            ),
+          ),
+          child: step == 0
+            ? KeyedSubtree(key: const ValueKey('blood-form'), child: _formContent())
+            : step == 1
+              ? KeyedSubtree(key: const ValueKey('blood-review'), child: _reviewContent())
+              : KeyedSubtree(key: const ValueKey('blood-success'), child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
             color: const Color(0xFFF0FAF4),
@@ -8864,7 +8901,7 @@ class _DonorFormState extends State<DonorForm> {
             Text('Data telah disimpan. Dokumen pendukung tersimpan privat di Firebase Storage.',
               textAlign: TextAlign.center, style: GoogleFonts.manrope(fontSize: 12, height: 1.4)),
           ]),
-        ),
+        )),
         if (step < 2) ...[
           const SizedBox(height: 22),
           Row(children: [
@@ -8904,7 +8941,7 @@ class _DonorFormState extends State<DonorForm> {
               child: saving
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                 : Text(step == 0 ? 'Lanjut Konfirmasi' : (widget.request ? 'Kirim Permintaan Darah' : 'Kirim Pendaftaran'),
-                    style: GoogleFonts.manrope(fontWeight: FontWeight.w800)),
+                    style: GoogleFonts.fredoka(fontSize: 15, fontWeight: FontWeight.w600)),
             )),
           ]),
         ] else
@@ -9356,8 +9393,6 @@ class _InfoTimelineItem extends StatelessWidget {
               color: theme.cardColor,
               borderRadius: BorderRadius.circular(21),
               border: Border.all(color: theme.dividerColor.withValues(alpha:.75)),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha:dark ? .08 : .045),
-                blurRadius: 15, offset: const Offset(0, 5))],
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -9588,13 +9623,6 @@ class MemberQrPage extends StatelessWidget {
                       color: theme.cardColor,
                       borderRadius: BorderRadius.circular(22),
                       border: Border.all(color: theme.dividerColor.withValues(alpha:.65)),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha:.07),
-                          blurRadius: 18,
-                          offset: const Offset(0, 7),
-                        ),
-                      ],
                     ),
                     child: Column(
                       children: [
@@ -9835,9 +9863,6 @@ class _MemberQrScannerPageState extends State<MemberQrScannerPage> {
                       decoration: BoxDecoration(
                         border: Border.all(color: Colors.white, width: 2.5),
                         borderRadius: BorderRadius.circular(26),
-                        boxShadow: const [
-                          BoxShadow(color: Color(0x33FFFFFF), blurRadius: 14, spreadRadius: 1),
-                        ],
                       ),
                     ),
                   ),
@@ -9919,7 +9944,6 @@ class _ProfilePageState extends State<ProfilePage> {
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(22),
-                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha:.18), blurRadius: 24, offset: const Offset(0, 10))],
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -11218,7 +11242,6 @@ class _AdminNotificationsPageState extends State<AdminNotificationsPage> {
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(13),
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha:.78), borderRadius: BorderRadius.circular(17), border: Border.all(color: Colors.white.withValues(alpha:.9)), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha:.07), blurRadius: 18, offset: const Offset(0, 7))]),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Container(width: 38, height: 38, decoration: BoxDecoration(color: pale, borderRadius: BorderRadius.circular(11)), child: const Icon(Icons.eco_rounded, color: forest)),
               const SizedBox(width: 10),
