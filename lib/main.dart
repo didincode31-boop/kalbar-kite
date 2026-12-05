@@ -8253,7 +8253,7 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
           const SizedBox(height:8),
           if(donors.isEmpty) _recordSection('Daftar Pendonor',donors,request:false)
           else ...donors.take(3).map((x)=>_recordCard(x,request:false)),
-        ])))),
+        ]))),
     );
   }
 
