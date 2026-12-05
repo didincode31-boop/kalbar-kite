@@ -775,6 +775,7 @@ Future<void> _submitBloodPostRemote(Map<String, String> form, {PlatformFile? evi
     'donor_location': form['donorLocation'] ?? '',
     'show_in_list': form['showInDonorList'] == 'true',
     'requested_date': form['requestedDate'] ?? '',
+    'units_needed': isDonor ? 0 : (int.tryParse(form['unitsNeeded'] ?? '') ?? 1),
     'status': isDonor && form['showInDonorList'] == 'true' ? 'approved' : 'pending',
     'avatarUrl': donorAvatar,
     'createdAt': FieldValue.serverTimestamp(),
@@ -863,6 +864,7 @@ Future<List<Map<String, String>>> _loadRemoteBloodPosts() async {
       'donorLocation': (item['donor_location'] ?? '').toString(),
       'note': (item['notes'] ?? '').toString(),
       'requestedDate': (item['requested_date'] ?? '').toString(),
+      'unitsNeeded': (item['units_needed'] ?? '').toString(),
       'showInDonorList': 'true',
     };
   }).toList();
@@ -3338,23 +3340,14 @@ class _WisataListPageState extends State<WisataListPage> {
   Future<List<Map<String, dynamic>>> _loadPlaces() async {
     final user = _auth.currentUser;
     if (user == null) throw StateError('Silakan masuk kembali untuk memuat wisata.');
-    final token = await user.getIdToken();
-    if (token == null || token.isEmpty) throw StateError('Sesi login tidak valid. Masuk kembali.');
-    final uri = Uri.parse('https://kalbarkite.dcxcomunity.my.id/api/tourism-places')
-        .replace(queryParameters: {'category': widget.category});
-    final response = await http.get(uri, headers: {'Authorization': 'Bearer $token'})
+    // Semua anggota login boleh membaca destinasi; perubahan tetap admin-only di Worker.
+    final snapshot = await _db.collection('tourism_places')
+        .where('category', isEqualTo: widget.category)
+        .get()
         .timeout(const Duration(seconds: 20));
-    final payload = jsonDecode(response.body);
-    if (response.statusCode != 200) {
-      final message = payload is Map ? (payload['error'] ?? 'Gagal mengambil data wisata') : 'Gagal mengambil data wisata';
-      throw StateError(message.toString());
-    }
-    if (payload is! Map || payload['items'] is! List) {
-      throw StateError('Format data wisata dari server tidak valid.');
-    }
-    return (payload['items'] as List)
-        .whereType<Map>()
-        .map((item) => Map<String, dynamic>.from(item))
+    return snapshot.docs
+        .where((doc) => (doc.data()['status'] ?? 'published') == 'published')
+        .map((doc) => <String, dynamic>{'id': doc.id, ...doc.data()})
         .toList();
   }
 
@@ -3485,6 +3478,7 @@ class _WisataListPageState extends State<WisataListPage> {
                   Expanded(child: TextField(
                     controller: searchController,
                     onChanged: (value) => setState(() => search = value.trim().toLowerCase()),
+                    style: GoogleFonts.fredoka(fontSize: 15, fontWeight: FontWeight.w500),
                     decoration: const InputDecoration(
                       hintText: 'Cari wisata alam...',
                       border: InputBorder.none,
@@ -8373,6 +8367,7 @@ class _DonorFormState extends State<DonorForm> {
   final phone = TextEditingController();
   final note = TextEditingController();
   final diagnosis = TextEditingController();
+  final unitsNeeded = TextEditingController(text: '1');
   DateTime? requestedDate;
   String blood = 'O+';
   String district = '';
@@ -8386,7 +8381,7 @@ class _DonorFormState extends State<DonorForm> {
 
   @override
   void dispose() {
-    name.dispose(); phone.dispose(); note.dispose(); diagnosis.dispose();
+    name.dispose(); phone.dispose(); note.dispose(); diagnosis.dispose(); unitsNeeded.dispose();
     super.dispose();
   }
 
@@ -8530,8 +8525,10 @@ class _DonorFormState extends State<DonorForm> {
   bool _isValid() {
     if (name.text.trim().isEmpty || phone.text.trim().isEmpty || district.isEmpty) return false;
     if (widget.request) {
+      final count = int.tryParse(unitsNeeded.text.trim());
       return hospital.isNotEmpty && donorLocation.isNotEmpty &&
           requestedDate != null && diagnosis.text.trim().isNotEmpty &&
+          count != null && count >= 1 && count <= 100 &&
           evidenceFile?.bytes?.isNotEmpty == true;
     }
     return true;
@@ -8554,6 +8551,7 @@ class _DonorFormState extends State<DonorForm> {
       'hospital': hospital,
       'donorLocation': widget.request ? donorLocation : '',
       'requestedDate': widget.request ? requestedDate!.toIso8601String().split('T').first : '',
+      'unitsNeeded': widget.request ? unitsNeeded.text.trim() : '',
       'diagnosis': widget.request ? diagnosis.text.trim() : '',
       'place': widget.request ? hospital : district,
       'note': note.text.trim(),
