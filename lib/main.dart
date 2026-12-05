@@ -8087,6 +8087,16 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
               Expanded(child: Text(donorLocation, style: GoogleFonts.fredoka(fontSize: 12.5, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant))),
             ]),
           ),
+          if (request && (item['unitsNeeded'] ?? '').trim().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 3, bottom: 3, left: 4),
+              child: Row(children: [
+                const Icon(Icons.bloodtype_rounded, size: 16, color: Color(0xFF2878C8)),
+                const SizedBox(width: 7),
+                Text('Kebutuhan: ${item['unitsNeeded']} kantong',
+                  style: GoogleFonts.fredoka(fontSize: 13, fontWeight: FontWeight.w700, color: _blue)),
+              ]),
+            ),
           if (request && (item['requestedDate'] ?? '').trim().isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 1, bottom: 2, left: 4),
@@ -8687,6 +8697,17 @@ class _DonorFormState extends State<DonorForm> {
       value: hospital, icon: Icons.local_hospital_outlined, onTap: _pickHospital),
     if (widget.request) ...[
       const SizedBox(height: 12),
+      Text('Jumlah kantong darah *', style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 5),
+      TextField(
+        controller: unitsNeeded,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        decoration: _decoration('Contoh: 2 kantong', Icons.bloodtype_outlined).copyWith(
+          helperText: 'Masukkan jumlah kantong yang dibutuhkan (1–100).',
+        ),
+      ),
+      const SizedBox(height: 12),
       _selectionField(label: 'Tanggal dibutuhkan *', value: _dateLabel(),
         icon: Icons.calendar_month_outlined, onTap: _pickRequestedDate),
       const SizedBox(height: 12),
@@ -8704,25 +8725,59 @@ class _DonorFormState extends State<DonorForm> {
       const SizedBox(height: 12),
       Text('Unggah dokumen pendukung *', style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w800)),
       const SizedBox(height: 6),
-      OutlinedButton.icon(
-        onPressed: _pickEvidence,
-        icon: const Icon(Icons.upload_file_rounded),
-        label: Text(evidenceFile?.name ?? 'Pilih dokumen (PDF, JPG, PNG · maks. 5 MB)'),
-        style: OutlinedButton.styleFrom(
-          alignment: Alignment.centerLeft,
-          minimumSize: const Size(double.infinity, 54),
-          side: const BorderSide(color: Color(0xFFE6A7B5)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+      Container(
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE6A7B5)),
         ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.upload_file_rounded, color: Color(0xFFB5233D)),
+            const SizedBox(width: 8),
+            Expanded(child: Text('Dokumen pendukung', style: GoogleFonts.fredoka(fontSize: 14, fontWeight: FontWeight.w700))),
+          ]),
+          const SizedBox(height: 9),
+          OutlinedButton.icon(
+            onPressed: _pickEvidence,
+            icon: const Icon(Icons.folder_open_rounded),
+            label: Text(evidenceFile?.name ?? 'Pilih dokumen (PDF, JPG, PNG · maks. 5 MB)'),
+            style: OutlinedButton.styleFrom(
+              alignment: Alignment.centerLeft,
+              minimumSize: const Size(double.infinity, 52),
+              side: const BorderSide(color: Color(0xFFE6A7B5)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+            ),
+          ),
+          if (evidenceFile != null) ...[
+            const SizedBox(height: 7),
+            Text('Dokumen disimpan privat dan hanya dapat dibaca pemilik akun.',
+              style: GoogleFonts.manrope(fontSize: 10.5, color: const Color(0xFF26784C))),
+          ],
+        ]),
       ),
-      if (evidenceFile != null)
-        Padding(padding: const EdgeInsets.only(top: 5),
-          child: Text('Dokumen akan disimpan privat dan hanya dapat dibaca pemilik akun.',
-            style: GoogleFonts.manrope(fontSize: 10.5, color: const Color(0xFF26784C))),
-        ),
     ],
-    TextField(controller: note, minLines: 2, maxLines: 4,
-      decoration: _decoration('Catatan tambahan (opsional)', Icons.edit_note_rounded).copyWith(alignLabelWithHint: true)),
+    const SizedBox(height: 14),
+    Container(
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFD8DEE8)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.edit_note_rounded, color: Color(0xFF68758A)),
+          const SizedBox(width: 8),
+          Expanded(child: Text('Catatan tambahan', style: GoogleFonts.fredoka(fontSize: 14, fontWeight: FontWeight.w700))),
+          Text('OPSIONAL', style: GoogleFonts.manrope(fontSize: 9, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        ]),
+        const SizedBox(height: 9),
+        TextField(controller: note, minLines: 2, maxLines: 4,
+          decoration: _decoration('Tulis informasi tambahan di sini', Icons.notes_rounded).copyWith(alignLabelWithHint: true)),
+      ]),
+    ),
     const SizedBox(height: 10),
     CheckboxListTile(
       value: showInDonorList,
@@ -8770,6 +8825,7 @@ class _DonorFormState extends State<DonorForm> {
       _reviewRow('Kabupaten/Kota', district),
       _reviewRow('Rumah sakit', hospital.isEmpty ? 'Belum diisi' : hospital),
       if (widget.request) ...[
+        _reviewRow('Jumlah kantong darah', '${unitsNeeded.text.trim()} kantong'),
         _reviewRow('Tanggal dibutuhkan', _dateLabel()),
         _reviewRow('UTD / PMI', donorLocation),
         _reviewRow('Diagnosis dokter', diagnosis.text),
