@@ -8901,7 +8901,7 @@ class _DonorFormState extends State<DonorForm> {
             Text('Data telah disimpan. Dokumen pendukung tersimpan privat di Firebase Storage.',
               textAlign: TextAlign.center, style: GoogleFonts.manrope(fontSize: 12, height: 1.4)),
           ]),
-        )),
+        ))),
         if (step < 2) ...[
           const SizedBox(height: 22),
           Row(children: [
