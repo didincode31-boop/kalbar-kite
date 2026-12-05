@@ -30,7 +30,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:record/record.dart';
@@ -728,59 +727,20 @@ String _formatBloodRequestDate(String raw) {
   return '${date.day} ${months[date.month - 1]} ${date.year}';
 }
 
-Future<void> _submitBloodPostRemote(Map<String, String> form, {PlatformFile? evidenceFile}) async {
+Future<void> _submitBloodPostRemote(Map<String, String> form) async {
   final user = _auth.currentUser;
-  if (user == null) throw Exception('Silakan masuk untuk mengirim formulir.');
+  if (user == null) throw Exception('Sesi login tidak ditemukan. Silakan masuk kembali.');
   final isDonor = form['type'] == 'Calon pendonor';
   final postRef = _db.collection('blood_posts').doc();
-  String? evidencePath;
-  var evidenceUploaded = false;
   var stage = 'menyiapkan data formulir';
-
-  Future<void> rollback() async {
-    try { await postRef.collection('private').doc('contact').delete(); } catch (_) {}
-    try { await postRef.collection('private').doc('medical').delete(); } catch (_) {}
-    try { await postRef.delete(); } catch (_) {}
-    if (evidenceUploaded && evidencePath != null) {
-      try { await FirebaseStorage.instance.ref(evidencePath).delete(); } catch (_) {}
-    }
-  }
+  var parentSaved = false;
 
   try {
     var donorAvatar = '';
     try {
-      donorAvatar = await Store.resolveCurrentAvatar().timeout(const Duration(seconds: 10));
+      donorAvatar = await Store.resolveCurrentAvatar().timeout(const Duration(seconds: 8));
     } catch (error) {
       debugPrint('Avatar pemohon dilewati saat kirim formulir: $error');
-    }
-
-    String evidenceContentType = '';
-    if (!isDonor) {
-      stage = 'memvalidasi dokumen pendukung';
-      if (evidenceFile == null) throw Exception('Dokumen pendukung wajib dipilih.');
-      if (evidenceFile.size > 5 * 1024 * 1024) throw Exception('Ukuran dokumen maksimal 5 MB.');
-      final bytes = evidenceFile.bytes;
-      if (bytes == null || bytes.isEmpty) throw Exception('File dokumen tidak dapat dibaca. Pilih ulang file tersebut.');
-      final extension = (evidenceFile.extension ?? '').toLowerCase();
-      evidenceContentType = switch (extension) {
-        'pdf' => 'application/pdf',
-        'jpg' || 'jpeg' => 'image/jpeg',
-        'png' => 'image/png',
-        _ => '',
-      };
-      if (evidenceContentType.isEmpty) throw Exception('Format dokumen harus PDF, JPG, atau PNG.');
-      final safeName = evidenceFile.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
-      evidencePath = 'donor_documents/${user.uid}/${postRef.id}/$safeName';
-      stage = 'mengunggah dokumen privat ke Firebase Storage';
-      await FirebaseStorage.instance.ref(evidencePath).putData(
-        bytes,
-        SettableMetadata(contentType: evidenceContentType, customMetadata: {
-          'ownerUid': user.uid,
-          'bloodPostId': postRef.id,
-          'visibility': 'private',
-        }),
-      ).timeout(const Duration(seconds: 60));
-      evidenceUploaded = true;
     }
 
     final publicData = <String, dynamic>{
@@ -799,8 +759,10 @@ Future<void> _submitBloodPostRemote(Map<String, String> form, {PlatformFile? evi
       'avatarUrl': donorAvatar,
       'createdAt': FieldValue.serverTimestamp(),
     };
+
     stage = 'menyimpan data utama ke Firestore';
     await postRef.set(publicData).timeout(const Duration(seconds: 20));
+    parentSaved = true;
 
     stage = 'menyimpan kontak privat ke Firestore';
     await postRef.collection('private').doc('contact').set({
@@ -811,12 +773,9 @@ Future<void> _submitBloodPostRemote(Map<String, String> form, {PlatformFile? evi
     }).timeout(const Duration(seconds: 20));
 
     if (!isDonor) {
-      stage = 'menyimpan diagnosis dan metadata dokumen privat ke Firestore';
+      stage = 'menyimpan diagnosis privat ke Firestore';
       await postRef.collection('private').doc('medical').set({
         'diagnosis': form['diagnosis'] ?? '',
-        'storagePath': evidencePath,
-        'fileName': evidenceFile?.name ?? '',
-        'contentType': evidenceContentType,
         'ownerUid': user.uid,
         'createdAt': FieldValue.serverTimestamp(),
       }).timeout(const Duration(seconds: 20));
@@ -824,11 +783,19 @@ Future<void> _submitBloodPostRemote(Map<String, String> form, {PlatformFile? evi
     form['cloudId'] = postRef.id;
     form['syncStatus'] = 'synced';
   } on FirebaseException catch (error) {
-    await rollback();
+    if (parentSaved) {
+      try { await postRef.collection('private').doc('contact').delete(); } catch (_) {}
+      try { await postRef.collection('private').doc('medical').delete(); } catch (_) {}
+      try { await postRef.delete(); } catch (_) {}
+    }
     final detail = (error.message ?? '').trim();
-    throw Exception('Firebase gagal saat $stage (kode: ${error.code})${detail.isEmpty ? '' : ': $detail'}. Periksa aturan Firebase yang sudah dipublikasikan dan konfigurasi Storage bucket.');
+    throw Exception('Gagal $stage di Firestore (kode: ${error.code})${detail.isEmpty ? '' : ': $detail'}. Pastikan Firestore Rules terbaru sudah dipublikasikan dan akun masih login.');
   } catch (_) {
-    await rollback();
+    if (parentSaved) {
+      try { await postRef.collection('private').doc('contact').delete(); } catch (_) {}
+      try { await postRef.collection('private').doc('medical').delete(); } catch (_) {}
+      try { await postRef.delete(); } catch (_) {}
+    }
     rethrow;
   }
 }
@@ -8405,7 +8372,6 @@ class _DonorFormState extends State<DonorForm> {
   bool consent = false;
   bool saving = false;
   int step = 0;
-  PlatformFile? evidenceFile;
   final types = const ['A+', 'A−', 'B+', 'B−', 'AB+', 'AB−', 'O+', 'O−'];
 
   @override
@@ -8519,37 +8485,6 @@ class _DonorFormState extends State<DonorForm> {
     if (value != null && mounted) setState(() => donorLocation = value);
   }
 
-  Future<void> _pickEvidence() async {
-    try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
-        allowMultiple: false,
-        withData: true,
-      );
-      if (result == null || result.files.isEmpty || !mounted) return;
-      final candidate = result.files.single;
-      if (candidate.size > 5 * 1024 * 1024) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Ukuran dokumen maksimal 5 MB.')),
-        );
-        return;
-      }
-      if (candidate.bytes == null || candidate.bytes!.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('File tidak dapat dibaca. Silakan pilih file lain.')),
-        );
-        return;
-      }
-      setState(() => evidenceFile = candidate);
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal memilih dokumen: $error')),
-        );
-      }
-    }
-  }
 
   bool _isValid() {
     if (name.text.trim().isEmpty || phone.text.trim().isEmpty || district.isEmpty) return false;
@@ -8557,8 +8492,7 @@ class _DonorFormState extends State<DonorForm> {
       final count = int.tryParse(unitsNeeded.text.trim());
       return hospital.isNotEmpty && donorLocation.isNotEmpty &&
           requestedDate != null && diagnosis.text.trim().isNotEmpty &&
-          count != null && count >= 1 && count <= 100 &&
-          evidenceFile?.bytes?.isNotEmpty == true;
+          count != null && count >= 1 && count <= 100;
     }
     return true;
   }
@@ -8589,7 +8523,7 @@ class _DonorFormState extends State<DonorForm> {
       'syncStatus': 'pending',
     };
     try {
-      await _submitBloodPostRemote(form, evidenceFile: evidenceFile);
+      await _submitBloodPostRemote(form);
       form['syncStatus'] = 'synced';
       Store.forms.add(form);
       await Store.save();
@@ -8747,40 +8681,6 @@ class _DonorFormState extends State<DonorForm> {
       TextField(controller: diagnosis, minLines: 2, maxLines: 4,
         decoration: _decoration('Masukkan diagnosis dari dokter', Icons.medical_information_outlined).copyWith(alignLabelWithHint: true)),
       const SizedBox(height: 12),
-      Text('Unggah dokumen pendukung *', style: GoogleFonts.fredoka(fontSize: 13, fontWeight: FontWeight.w600)),
-      const SizedBox(height: 6),
-      Container(
-        padding: const EdgeInsets.all(13),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE6A7B5)),
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            const Icon(Icons.upload_file_rounded, color: Color(0xFFB5233D)),
-            const SizedBox(width: 8),
-            Expanded(child: Text('Dokumen pendukung', style: GoogleFonts.fredoka(fontSize: 14, fontWeight: FontWeight.w700))),
-          ]),
-          const SizedBox(height: 9),
-          OutlinedButton.icon(
-            onPressed: _pickEvidence,
-            icon: const Icon(Icons.folder_open_rounded),
-            label: Text(evidenceFile?.name ?? 'Pilih dokumen (PDF, JPG, PNG · maks. 5 MB)'),
-            style: OutlinedButton.styleFrom(
-              alignment: Alignment.centerLeft,
-              minimumSize: const Size(double.infinity, 52),
-              side: const BorderSide(color: Color(0xFFE6A7B5)),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
-            ),
-          ),
-          if (evidenceFile != null) ...[
-            const SizedBox(height: 7),
-            Text('Dokumen disimpan privat dan hanya dapat dibaca pemilik akun.',
-              style: GoogleFonts.manrope(fontSize: 10.5, color: const Color(0xFF26784C))),
-          ],
-        ]),
-      ),
     ],
     const SizedBox(height: 14),
     Container(
@@ -8853,11 +8753,10 @@ class _DonorFormState extends State<DonorForm> {
         _reviewRow('Tanggal dibutuhkan', _dateLabel()),
         _reviewRow('UTD / PMI', donorLocation),
         _reviewRow('Diagnosis dokter', diagnosis.text),
-        _reviewRow('Dokumen pendukung', evidenceFile?.name ?? 'Belum dipilih'),
       ],
       _reviewRow('Catatan', note.text.isEmpty ? '-' : note.text),
       const SizedBox(height: 8),
-      Text('Dokumen medis disimpan privat. Informasi diagnosis tidak disertakan dalam kartu publik.',
+      Text('Diagnosis disimpan secara privat dan tidak ditampilkan pada kartu publik.',
         style: GoogleFonts.manrope(fontSize: 11, color: const Color(0xFF26784C), height: 1.4)),
     ]),
   );
@@ -8898,7 +8797,7 @@ class _DonorFormState extends State<DonorForm> {
             Text('Permintaan berhasil dikirim',
               style: GoogleFonts.fredoka(fontSize: 20, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
-            Text('Data telah disimpan. Dokumen pendukung tersimpan privat di Firebase Storage.',
+            Text('Data permintaan darah berhasil disimpan.',
               textAlign: TextAlign.center, style: GoogleFonts.manrope(fontSize: 12, height: 1.4)),
           ]),
         ))),
@@ -8923,7 +8822,7 @@ class _DonorFormState extends State<DonorForm> {
                   if (!_isValid() || !consent) {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                       content: Text(!_isValid()
-                        ? 'Lengkapi seluruh kolom wajib, termasuk dokumen pendukung.'
+                        ? 'Lengkapi seluruh kolom wajib sebelum melanjutkan.'
                         : 'Centang persetujuan untuk melanjutkan.'),
                     ));
                     return;
