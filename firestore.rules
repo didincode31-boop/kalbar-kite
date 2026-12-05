@@ -555,7 +555,8 @@ service cloud.firestore {
     // Tourism destinations are readable by signed-in app members and managed
     // only by admins through the Cloudflare Worker dashboard.
     match /tourism_places/{placeId} {
-      allow read: if signedIn();
+      // Data destinasi wisata bersifat publik, termasuk untuk sesi yang belum login.
+      allow read: if true;
       allow create, update, delete: if isAdmin();
     }
 
