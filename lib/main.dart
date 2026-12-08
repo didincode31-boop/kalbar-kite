@@ -4778,7 +4778,6 @@ class _StoryComposePageState extends State<StoryComposePage> {
   String imagePath = '';
   String videoPath = '';
   bool saving = false;
-  bool shareDiagnosisInListing = false;
   @override
   void dispose() { controller.dispose(); super.dispose(); }
   Future<void> _pickImage() async {
@@ -8407,6 +8406,7 @@ class _DonorFormState extends State<DonorForm> {
   bool showInDonorList = true;
   bool consent = false;
   bool saving = false;
+  bool shareDiagnosisInListing = false;
   int step = 0;
   final types = const ['A+', 'A−', 'B+', 'B−', 'AB+', 'AB−', 'O+', 'O−'];
 
