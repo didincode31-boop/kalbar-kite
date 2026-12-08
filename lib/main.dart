@@ -753,10 +753,10 @@ Future<void> _submitBloodPostRemote(Map<String, String> form) async {
       'district': form['district'] ?? '',
       'hospital': form['hospital'] ?? '',
       'donor_location': form['donorLocation'] ?? '',
-      'show_in_list': form['showInDonorList'] == 'true',
+      'show_in_list': true,
       'requested_date': form['requestedDate'] ?? '',
       'units_needed': isDonor ? 0 : (int.tryParse(form['unitsNeeded'] ?? '') ?? 1),
-      'status': isDonor && form['showInDonorList'] == 'true' ? 'approved' : 'pending',
+      'status': 'approved',
       'avatarUrl': donorAvatar,
       'createdAt': FieldValue.serverTimestamp(),
     };
@@ -804,30 +804,18 @@ Future<void> _submitBloodPostRemote(Map<String, String> form) async {
 Future<List<Map<String, String>>> _loadRemoteBloodPosts() async {
   if (_auth.currentUser == null) return [];
 
-  // Permintaan darah dipublikasikan terpisah dari daftar pendonor.
-  // Kontak dan diagnosis tetap berada di subkoleksi private.
-  final results = await Future.wait([
-    _db.collection('blood_posts')
-        .where('post_type', isEqualTo: 'request')
-        .get().timeout(const Duration(seconds: 15)),
-    _db.collection('blood_posts')
-        .where('post_type', isEqualTo: 'donor')
-        .where('status', isEqualTo: 'approved')
-        .where('show_in_list', isEqualTo: true)
-        .get().timeout(const Duration(seconds: 15)),
-  ]);
-  final docsById = <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
-  for (final snapshot in results) {
-    for (final doc in snapshot.docs) {
-      docsById[doc.id] = doc;
-    }
-  }
-  final docs = docsById.values.toList()
+  // Semua pengajuan langsung tayang setelah berhasil disimpan.
+  // Data sensitif (nomor telepon dan diagnosis) tetap berada di subkoleksi private.
+  final snapshot = await _db.collection('blood_posts')
+      .get()
+      .timeout(const Duration(seconds: 20));
+
+  final docs = snapshot.docs.toList()
     ..sort((a, b) {
       final av = a.data()['createdAt'];
       final bv = b.data()['createdAt'];
-      final at = av is Timestamp ? av.millisecondsSinceEpoch : 0;
-      final bt = bv is Timestamp ? bv.millisecondsSinceEpoch : 0;
+      final at = av is Timestamp ? av.millisecondsSinceEpoch : DateTime.tryParse(av?.toString() ?? '')?.millisecondsSinceEpoch ?? 0;
+      final bt = bv is Timestamp ? bv.millisecondsSinceEpoch : DateTime.tryParse(bv?.toString() ?? '')?.millisecondsSinceEpoch ?? 0;
       return bt.compareTo(at);
     });
 
@@ -869,11 +857,11 @@ Future<List<Map<String, String>>> _loadRemoteBloodPosts() async {
       'blood': (item['blood_type'] ?? '-').toString(),
       'district': (item['district'] ?? item['location'] ?? '').toString(),
       'hospital': (item['hospital'] ?? '').toString(),
-      'donorLocation': (item['donor_location'] ?? '').toString(),
+      'donorLocation': (item['donor_location'] ?? item['donorLocation'] ?? '').toString(),
       'note': '',
       'requestedDate': (item['requested_date'] ?? '').toString(),
       'unitsNeeded': (item['units_needed'] ?? '').toString(),
-      'showInDonorList': (item['show_in_list'] ?? false).toString(),
+      'showInDonorList': (item['show_in_list'] ?? true).toString(),
     };
   }).toList();
 }
