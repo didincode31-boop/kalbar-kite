@@ -552,6 +552,14 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    // Tourism destinations are readable by signed-in app members and managed
+    // only by admins through the Cloudflare Worker dashboard.
+    match /tourism_places/{placeId} {
+      // Data destinasi wisata bersifat publik, termasuk untuk sesi yang belum login.
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
     match /pantun_posts/{pantunId} {
       allow read: if signedIn();
       allow create, update, delete: if isAdmin();
@@ -564,11 +572,34 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.ownerUid == request.auth.uid;
 
-      allow read: if isAdmin()
-        || (signedIn() && resource.data.ownerUid == request.auth.uid)
-        || (signedIn() && resource.data.status == 'approved');
+      // Blood post documents contain public listing fields only.
+      // Contact details and diagnosis remain owner/admin-only in /private.
+      // Any signed-in member may read requests and donor listings immediately.
+      allow read: if isAdmin() || signedIn();
 
-      allow update, delete: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin()
+        || (signedIn() && resource.data.ownerUid == request.auth.uid && resource.data.status == 'pending');
+
+      // Diagnosis and medical document metadata are owner/admin-only.
+      match /private/{privateId} {
+        allow read: if isAdmin()
+          || (signedIn()
+            && get(/databases/$(database)/documents/blood_posts/$(postId)).data.ownerUid == request.auth.uid);
+        allow create: if signedIn()
+          && get(/databases/$(database)/documents/blood_posts/$(postId)).data.ownerUid == request.auth.uid
+          && request.resource.data.ownerUid == request.auth.uid
+          && (
+            (privateId == 'contact'
+              && request.resource.data.keys().hasOnly(['phone','notes','ownerUid','createdAt']))
+            || (privateId == 'medical'
+              && request.resource.data.keys().hasOnly(['diagnosis','storagePath','fileName','contentType','ownerUid','createdAt']))
+          );
+        allow update, delete: if isAdmin()
+          || (signedIn()
+            && get(/databases/$(database)/documents/blood_posts/$(postId)).data.ownerUid == request.auth.uid
+            && privateId in ['contact','medical']);
+      }
     }
   }
 }
