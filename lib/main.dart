@@ -8234,7 +8234,8 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
                   Text(Store.donorBannerSubtitle,maxLines:3,overflow:TextOverflow.ellipsis,
                     style:GoogleFonts.manrope(fontSize:11.5,height:1.25,fontWeight:FontWeight.w600,color:const Color(0xFF343744))),
                 ])),
-              const Positioned(right:14,bottom:12,child:Icon(Icons.volunteer_activism_rounded,size:74,color:Color(0xFFB91F3C))),
+              if(banner.isEmpty)
+                const Positioned(right:14,bottom:12,child:Icon(Icons.volunteer_activism_rounded,size:74,color:Color(0xFFB91F3C))),
             ]))),
           const SizedBox(height:14),
           Material(color:Colors.transparent,borderRadius:BorderRadius.circular(17),
