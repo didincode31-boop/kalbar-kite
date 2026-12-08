@@ -1,7 +1,7 @@
 name: kalbarku
 description: Kalbar Kite
 publish_to: "none"
-version: 1.0.0+1
+version: 1.0.0+134
 environment:
   sdk: ">=3.3.0 <4.0.0"
 dependencies:
@@ -15,12 +15,14 @@ dependencies:
   firebase_messaging: ^15.2.10
   flutter_local_notifications: ^19.4.0
   cloud_firestore: ^5.6.12
+  firebase_storage: ^12.4.10
   image_picker: ^1.1.2
   image_cropper: ^9.1.0
   video_player: ^2.10.0
   video_compress: ^3.1.3
   google_sign_in: ^6.2.2
   google_fonts: ^6.2.1
+  flutter_svg: ^2.0.17
   path_provider: ^2.1.5
   http: ^1.2.2
   http_parser: ^4.1.2
@@ -31,6 +33,8 @@ dependencies:
   url_launcher: ^6.3.1
   share_plus: ^10.1.4
   file_picker: ^8.1.7
+  file_saver: ^0.3.1
+  open_filex: ^5.0.0
   record: ^6.1.2
   qr_flutter: ^4.1.0
   mobile_scanner: ^7.0.1
@@ -42,7 +46,10 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/data/west_kalimantan_tourism_seed.json
     - assets/images/kalbar_kite_login.png
-    - assets/images/kalbar_kite_header_logo.png
+    - assets/images/kalbar_kite_header_logo.webp
+    - assets/images/kalbar_kite_brand.svg
+    - assets/images/kalbar_kite_app_icon.svg
     - assets/images/Festival Budaya Katulistiwa di Pontianak.png
     - assets/audio/Generated Audio November 20, 2026 - 11_04PM.wav
