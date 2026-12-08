@@ -754,7 +754,7 @@ Future<void> _submitBloodPostRemote(Map<String, String> form) async {
       'hospital': form['hospital'] ?? '',
       'donor_location': form['donorLocation'] ?? '',
       'show_in_list': true,
-      'requested_date': form['requestedDate'] ?? '',
+      'diagnosisSummary': form['diagnosisSummary'] ?? '',
       'units_needed': isDonor ? 0 : (int.tryParse(form['unitsNeeded'] ?? '') ?? 1),
       'status': 'approved',
       'avatarUrl': donorAvatar,
@@ -859,8 +859,8 @@ Future<List<Map<String, String>>> _loadRemoteBloodPosts() async {
       'hospital': (item['hospital'] ?? '').toString(),
       'donorLocation': (item['donor_location'] ?? item['donorLocation'] ?? '').toString(),
       'note': '',
-      'requestedDate': (item['requested_date'] ?? '').toString(),
       'unitsNeeded': (item['units_needed'] ?? '').toString(),
+      'diagnosisSummary': (item['diagnosisSummary'] ?? '').toString(),
       'showInDonorList': (item['show_in_list'] ?? true).toString(),
     };
   }).toList();
@@ -4778,6 +4778,7 @@ class _StoryComposePageState extends State<StoryComposePage> {
   String imagePath = '';
   String videoPath = '';
   bool saving = false;
+  bool shareDiagnosisInListing = false;
   @override
   void dispose() { controller.dispose(); super.dispose(); }
   Future<void> _pickImage() async {
@@ -8013,7 +8014,7 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
         : '';
     final blood = item['blood'] ?? '-';
     final name = item['name'] ?? 'Pengguna Kalbar Kite';
-    final place = request ? hospital : (donorLocation.isNotEmpty ? donorLocation : (hospital.isNotEmpty ? hospital : district));
+    final place = request ? hospital : donorLocation;
     final tint = request ? _blue : _red;
     final initial = name.trim().isEmpty ? '?' : name.trim().characters.first.toUpperCase();
     final avatarUrl = _normalizeImageUrl((item['avatarUrl'] ?? '').toString());
@@ -8069,7 +8070,7 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
             ),
           ]),
           const SizedBox(height: 5),
-          if (district.isNotEmpty) Padding(
+          if (request && district.isNotEmpty) Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 2),
             child: Row(children: [
               const Icon(CupertinoIcons.location_solid, size: 16, color: Color(0xFF8792A5)),
@@ -8077,7 +8078,7 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
               Expanded(child: Text(district, style: GoogleFonts.fredoka(fontSize: 11.5, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant))),
             ]),
           ),
-          if (hospital.isNotEmpty) Padding(
+          if (request && hospital.isNotEmpty) Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 2),
             child: Row(children: [
               const Icon(Icons.local_hospital_rounded, size: 16, color: Color(0xFF8792A5)),
@@ -8099,17 +8100,34 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
               child: Row(children: [
                 const Icon(Icons.bloodtype_rounded, size: 16, color: Color(0xFF2878C8)),
                 const SizedBox(width: 7),
-                Text('Kebutuhan: ${item['unitsNeeded']} kantong',
+                Text('Butuh ${item['unitsNeeded']} kantong',
                   style: GoogleFonts.fredoka(fontSize: 13, fontWeight: FontWeight.w700, color: _blue)),
               ]),
             ),
-          if (request && (item['requestedDate'] ?? '').trim().isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 1, bottom: 2, left: 4),
-              child: Text('Dibutuhkan: ${_formatBloodRequestDate(item['requestedDate']!)}',
-                style: GoogleFonts.manrope(fontSize: 10.5, fontWeight: FontWeight.w700, color: _blue)),
-            ),
 
+          if (request && (item['diagnosisSummary'] ?? '').trim().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 9),
+              child: Center(
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: _blue.withValues(alpha: dark ? .13 : .07),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(children: [
+                    Text('DIAGNOSIS', style: GoogleFonts.manrope(
+                      fontSize: 9, letterSpacing: .8, fontWeight: FontWeight.w800, color: _blue)),
+                    const SizedBox(height: 3),
+                    Text(item['diagnosisSummary']!,
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.fredoka(fontSize: 13, fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.onSurface)),
+                  ]),
+                ),
+              ),
+            ),
           if ((item['note'] ?? '').trim().isNotEmpty) Padding(
             padding: const EdgeInsets.only(top: 1, bottom: 3, left: 4),
             child: Text(item['note']!, style: GoogleFonts.manrope(fontSize: 11.5, color: Theme.of(context).colorScheme.onSurfaceVariant)),
@@ -8382,7 +8400,6 @@ class _DonorFormState extends State<DonorForm> {
   final note = TextEditingController();
   final diagnosis = TextEditingController();
   final unitsNeeded = TextEditingController(text: '1');
-  DateTime? requestedDate;
   String blood = 'O+';
   String district = '';
   String hospital = '';
@@ -8396,20 +8413,6 @@ class _DonorFormState extends State<DonorForm> {
   void dispose() {
     name.dispose(); phone.dispose(); note.dispose(); diagnosis.dispose(); unitsNeeded.dispose();
     super.dispose();
-  }
-
-  Future<void> _pickRequestedDate() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: requestedDate ?? now,
-      firstDate: DateTime(now.year, now.month, now.day),
-      lastDate: DateTime(now.year + 2),
-      helpText: 'Tanggal darah dibutuhkan',
-      cancelText: 'Batal',
-      confirmText: 'Pilih tanggal',
-    );
-    if (picked != null && mounted) setState(() => requestedDate = picked);
   }
 
   Future<void> _pickDistrict() async {
@@ -8509,15 +8512,10 @@ class _DonorFormState extends State<DonorForm> {
     if (widget.request) {
       final count = int.tryParse(unitsNeeded.text.trim());
       return hospital.isNotEmpty && donorLocation.isNotEmpty &&
-          requestedDate != null && diagnosis.text.trim().isNotEmpty &&
+          diagnosis.text.trim().isNotEmpty &&
           count != null && count >= 1 && count <= 100;
     }
     return true;
-  }
-
-  String _dateLabel() {
-    if (requestedDate == null) return '';
-    return _formatBloodRequestDate(requestedDate!.toIso8601String());
   }
 
   Future<void> _submit() async {
@@ -8531,9 +8529,9 @@ class _DonorFormState extends State<DonorForm> {
       'district': district,
       'hospital': hospital,
       'donorLocation': widget.request ? donorLocation : '',
-      'requestedDate': widget.request ? requestedDate!.toIso8601String().split('T').first : '',
       'unitsNeeded': widget.request ? unitsNeeded.text.trim() : '',
       'diagnosis': widget.request ? diagnosis.text.trim() : '',
+      'diagnosisSummary': widget.request && shareDiagnosisInListing ? diagnosis.text.trim() : '',
       'place': widget.request ? hospital : district,
       'note': note.text.trim(),
       'status': 'Menunggu',
@@ -8682,8 +8680,6 @@ class _DonorFormState extends State<DonorForm> {
         ),
       ),
       const SizedBox(height: 12),
-      _selectionField(label: 'Tanggal dibutuhkan *', value: _dateLabel(),
-        icon: Icons.calendar_month_outlined, onTap: _pickRequestedDate),
       const SizedBox(height: 12),
       _selectionField(label: 'Tempat donor (UTD / PMI) *', value: donorLocation,
         icon: Icons.bloodtype_outlined, onTap: _pickDonorLocation),
@@ -8696,7 +8692,18 @@ class _DonorFormState extends State<DonorForm> {
       const SizedBox(height: 5),
       TextField(controller: diagnosis, minLines: 2, maxLines: 4,
         decoration: _decoration('Masukkan diagnosis dari dokter', Icons.medical_information_outlined).copyWith(alignLabelWithHint: true)),
-      const SizedBox(height: 12),
+      const SizedBox(height: 4),
+      CheckboxListTile(
+        value: shareDiagnosisInListing,
+        onChanged: (value) => setState(() => shareDiagnosisInListing = value ?? false),
+        contentPadding: EdgeInsets.zero,
+        controlAffinity: ListTileControlAffinity.leading,
+        title: Text('Tampilkan ringkasan diagnosis di daftar publik',
+          style: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w700)),
+        subtitle: Text('Opsional. Jika tidak dicentang, diagnosis hanya tersimpan privat.',
+          style: GoogleFonts.manrope(fontSize: 10.5)),
+      ),
+      const SizedBox(height: 8),
     ],
     const SizedBox(height: 14),
     Container(
@@ -8766,7 +8773,6 @@ class _DonorFormState extends State<DonorForm> {
       _reviewRow('Rumah sakit', hospital.isEmpty ? 'Belum diisi' : hospital),
       if (widget.request) ...[
         _reviewRow('Jumlah kantong darah', '${unitsNeeded.text.trim()} kantong'),
-        _reviewRow('Tanggal dibutuhkan', _dateLabel()),
         _reviewRow('UTD / PMI', donorLocation),
         _reviewRow('Diagnosis dokter', diagnosis.text),
       ],
