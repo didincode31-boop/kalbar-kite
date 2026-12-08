@@ -169,7 +169,8 @@ if(path==="public-settings"&&method==="GET"){
     contactEmail:String(data.contactEmail||""),
     contactWhatsapp:String(data.contactWhatsapp||""),
     contactWebsite:String(data.contactWebsite||""),
-    donorGroupWhatsapp:String(data.donorGroupWhatsapp||""),\n    donorBanner:data.donorBanner&&typeof data.donorBanner==="object"?{title:String(data.donorBanner.title||""),subtitle:String(data.donorBanner.subtitle||""),imageUrl:String(data.donorBanner.imageUrl||"")}:{title:"Setetes darah, harapan baru",subtitle:"Temukan pendonor atau ajukan permintaan darah sesuai kebutuhan.",imageUrl:""},
+    donorGroupWhatsapp:String(data.donorGroupWhatsapp||""),
+    donorBanner:data.donorBanner&&typeof data.donorBanner==="object"?{title:String(data.donorBanner.title||""),subtitle:String(data.donorBanner.subtitle||""),imageUrl:String(data.donorBanner.imageUrl||"")}:{title:"Setetes darah, harapan baru",subtitle:"Temukan pendonor atau ajukan permintaan darah sesuai kebutuhan.",imageUrl:""},
     welcomeSlides:Array.isArray(data.welcomeSlides)?data.welcomeSlides.slice(0,3).map(slide=>({
       title:String(slide?.title||""),
       imageUrl:String(slide?.imageUrl||"")
