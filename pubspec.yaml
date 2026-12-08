@@ -46,6 +46,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/data/west_kalimantan_tourism_seed.json
     - assets/images/kalbar_kite_login.png
     - assets/images/kalbar_kite_header_logo.webp
     - assets/images/kalbar_kite_brand.svg
