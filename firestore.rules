@@ -572,10 +572,9 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.ownerUid == request.auth.uid;
 
-      // Blood post documents contain public listing fields only.
-      // Contact details and diagnosis remain owner/admin-only in /private.
-      // Any signed-in member may read requests and donor listings immediately.
-      allow read: if isAdmin() || signedIn();
+      // PUBLIC: this parent document contains listing fields only.
+      // Never put phone numbers, diagnosis, or private notes in this document.
+      allow read: if true;
 
       allow update: if isAdmin();
       allow delete: if isAdmin()
