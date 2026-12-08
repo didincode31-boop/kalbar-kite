@@ -804,16 +804,34 @@ Future<void> _submitBloodPostRemote(Map<String, String> form) async {
 Future<List<Map<String, String>>> _loadRemoteBloodPosts() async {
   if (_auth.currentUser == null) return [];
 
-  // Firestore rules allow signed-in users to read approved blood posts.
-  // Do not scan the private profiles collection here: members may only read
-  // their own profile, and that denied query previously blocked the whole list.
-  final snapshot = await _db.collection('blood_posts')
-      .where('status', isEqualTo: 'approved')
-      .where('show_in_list', isEqualTo: true)
-      .get()
-      .timeout(const Duration(seconds: 15));
+  // Permintaan darah dipublikasikan terpisah dari daftar pendonor.
+  // Kontak dan diagnosis tetap berada di subkoleksi private.
+  final results = await Future.wait([
+    _db.collection('blood_posts')
+        .where('post_type', isEqualTo: 'request')
+        .get().timeout(const Duration(seconds: 15)),
+    _db.collection('blood_posts')
+        .where('post_type', isEqualTo: 'donor')
+        .where('status', isEqualTo: 'approved')
+        .where('show_in_list', isEqualTo: true)
+        .get().timeout(const Duration(seconds: 15)),
+  ]);
+  final docsById = <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
+  for (final snapshot in results) {
+    for (final doc in snapshot.docs) {
+      docsById[doc.id] = doc;
+    }
+  }
+  final docs = docsById.values.toList()
+    ..sort((a, b) {
+      final av = a.data()['createdAt'];
+      final bv = b.data()['createdAt'];
+      final at = av is Timestamp ? av.millisecondsSinceEpoch : 0;
+      final bt = bv is Timestamp ? bv.millisecondsSinceEpoch : 0;
+      return bt.compareTo(at);
+    });
 
-  final owners = snapshot.docs.map((doc) => (doc.data()['ownerUid'] ?? '').toString().trim())
+  final owners = docs.map((doc) => (doc.data()['ownerUid'] ?? '').toString().trim())
       .where((uid) => uid.isNotEmpty).toSet();
   final publicProfiles = <String, Map<String,dynamic>>{};
   await Future.wait(owners.map((uid) async {
@@ -825,13 +843,13 @@ Future<List<Map<String, String>>> _loadRemoteBloodPosts() async {
 
   final fallbackAvatars = <String, String>{};
   await Future.wait(owners.map((uid) async {
-    final profile = publicProfiles[uid] ?? <String, dynamic>{};
-    if (_firstImageUrl(profile, const ['avatarUrl', 'photoURL', 'photoUrl', 'photo', 'imageUrl']).isNotEmpty) return;
+    final profile = publicProfiles[uid] ?? <String,dynamic>{};
+    if (_firstImageUrl(profile, const ['avatarUrl', 'photoURL', 'photoUrl', 'imageUrl']).isNotEmpty) return;
     final avatar = await _loadAvatarFromPublicContent(uid);
     if (avatar.isNotEmpty) fallbackAvatars[uid] = avatar;
   }));
 
-  return snapshot.docs.map((doc) {
+  return docs.map((doc) {
     final item = doc.data();
     final donor = item['post_type'] == 'donor';
     final ownerUid = (item['ownerUid'] ?? '').toString().trim();
@@ -847,15 +865,15 @@ Future<List<Map<String, String>>> _loadRemoteBloodPosts() async {
       'name': (item['name'] ?? publicProfile['name'] ?? 'Pengguna Kalbar Kite').toString(),
       'avatarUrl': postAvatar.isNotEmpty ? postAvatar
           : (publicAvatar.isNotEmpty ? publicAvatar : (fallbackAvatars[ownerUid] ?? '')),
-      'phone': (item['phone'] ?? '').toString(),
+      'phone': '',
       'blood': (item['blood_type'] ?? '-').toString(),
       'district': (item['district'] ?? item['location'] ?? '').toString(),
       'hospital': (item['hospital'] ?? '').toString(),
       'donorLocation': (item['donor_location'] ?? '').toString(),
-      'note': (item['notes'] ?? '').toString(),
+      'note': '',
       'requestedDate': (item['requested_date'] ?? '').toString(),
       'unitsNeeded': (item['units_needed'] ?? '').toString(),
-      'showInDonorList': 'true',
+      'showInDonorList': (item['show_in_list'] ?? false).toString(),
     };
   }).toList();
 }
@@ -3328,17 +3346,30 @@ class _WisataListPageState extends State<WisataListPage> {
   }
 
   Future<List<Map<String, dynamic>>> _loadPlaces() async {
-    final user = _auth.currentUser;
-    if (user == null) throw StateError('Silakan masuk kembali untuk memuat wisata.');
-    // Semua anggota login boleh membaca destinasi; perubahan tetap admin-only di Worker.
+    // Destinasi bersifat publik. Baca seluruh koleksi agar data lama yang
+    // kategori/subtipenya berbeda format tetap bisa dinormalisasi di aplikasi.
     final snapshot = await _db.collection('tourism_places')
-        .where('category', isEqualTo: widget.category)
-        .get()
-        .timeout(const Duration(seconds: 20));
-    return snapshot.docs
-        .where((doc) => (doc.data()['status'] ?? 'published') == 'published')
+        .get().timeout(const Duration(seconds: 20));
+    final remotePlaces = snapshot.docs
+        .where((doc) {
+          final data = doc.data();
+          final category = (data['category'] ?? '').toString().trim().toLowerCase();
+          final status = (data['status'] ?? 'published').toString().trim().toLowerCase();
+          return category == widget.category && status == 'published';
+        })
         .map((doc) => <String, dynamic>{'id': doc.id, ...doc.data()})
         .toList();
+    if (remotePlaces.isNotEmpty) return remotePlaces;
+
+    // Data awal tetap tampil pada instalasi baru sebelum admin mengimpor seed
+    // ke Firestore. Admin tetap mengelola data permanen melalui Web Worker.
+    final rawSeed = await rootBundle.loadString('assets/data/west_kalimantan_tourism_seed.json');
+    final seed = jsonDecode(rawSeed) as List<dynamic>;
+    return seed.whereType<Map<String, dynamic>>().where((item) {
+      final category = (item['category'] ?? '').toString().trim().toLowerCase();
+      final status = (item['status'] ?? 'published').toString().trim().toLowerCase();
+      return category == widget.category && status == 'published';
+    }).map((item) => Map<String, dynamic>.from(item)).toList();
   }
 
   Future<void> _refreshPlaces() async {
@@ -8134,8 +8165,6 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
     final color = request ? _blue : _red;
     final theme = Theme.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(title, style: GoogleFonts.fredoka(fontSize: 21, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface)),
-      const SizedBox(height: 13),
       if (records.isEmpty)
         SizedBox(
           width: double.infinity,
@@ -8369,7 +8398,7 @@ class _DonorFormState extends State<DonorForm> {
   String blood = 'O+';
   String district = '';
   String hospital = '';
-  bool showInDonorList = false;
+  bool showInDonorList = true;
   bool consent = false;
   bool saving = false;
   int step = 0;
@@ -8526,8 +8555,6 @@ class _DonorFormState extends State<DonorForm> {
     try {
       await _submitBloodPostRemote(form);
       form['syncStatus'] = 'synced';
-      Store.forms.add(form);
-      await Store.save();
       if (mounted) setState(() => step = 2);
     } catch (error) {
       if (mounted) {
