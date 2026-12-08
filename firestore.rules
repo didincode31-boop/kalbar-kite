@@ -572,9 +572,12 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.ownerUid == request.auth.uid;
 
+      // Request cards contain only public request details. Phone and diagnosis
+      // are stored in the private subcollection and are never exposed here.
       allow read: if isAdmin()
         || (signedIn() && resource.data.ownerUid == request.auth.uid)
-        || (signedIn() && resource.data.status == 'approved');
+        || (signedIn() && resource.data.status == 'approved')
+        || (signedIn() && resource.data.post_type == 'request');
 
       allow update: if isAdmin();
       allow delete: if isAdmin()
