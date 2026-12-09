@@ -35,20 +35,12 @@
     "status": "published",
     "featured": true,
     "districts": [
-      "Kabupaten Sambas",
-      "Kabupaten Bengkayang",
-      "Kabupaten Landak",
-      "Kabupaten Mempawah",
-      "Kabupaten Sanggau",
-      "Kabupaten Ketapang",
-      "Kabupaten Sintang",
       "Kabupaten Kapuas Hulu",
+      "Kabupaten Sintang",
       "Kabupaten Sekadau",
-      "Kabupaten Melawi",
-      "Kabupaten Kayong Utara",
+      "Kabupaten Sanggau",
       "Kabupaten Kubu Raya",
-      "Kota Pontianak",
-      "Kota Singkawang"
+      "Kota Pontianak"
     ],
     "district": "Lintas Kabupaten/Kota"
   },
