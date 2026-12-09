@@ -149,9 +149,9 @@ async function sendFcmNotification(project,sa,rows,title,body,imageUrl=""){
 
 function json(data,status=200){return new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"strict-origin-when-cross-origin","x-frame-options":"DENY","permissions-policy":"camera=(), microphone=(), geolocation=()","cross-origin-resource-policy":"same-origin","strict-transport-security":"max-age=31536000; includeSubDomains"}})}
 
-function tourismNormalize(value){return String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()}
+function tourismNormalize(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()}
 function tourismScore(a,b){const aa=tourismNormalize(a),bb=tourismNormalize(b);if(!aa||!bb)return 0;if(aa===bb)return 1;if(aa.includes(bb)||bb.includes(aa))return .92;const x=new Set(aa.split(" ")),y=new Set(bb.split(" ")),intersection=[...x].filter(t=>y.has(t)).length;return intersection/Math.max(x.size,y.size)}
-function tourismPlain(value){return String(value||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&#039;/g,"'").replace(/&quot;/g,'"').replace(/&#160;/g," ").replace(/\\s+/g," ").trim().slice(0,500)}
+function tourismPlain(value){return String(value||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&#039;/g,"'").replace(/&quot;/g,'"').replace(/&#160;/g," ").replace(/\s+/g," ").trim().slice(0,500)}
 async function tourismCommonsPhoto(place){
   const location=String(place.location||"Kalimantan Barat").split(",")[0];
   const search='filetype:bitmap "'+String(place.name||"").replace(/["\\]/g," ")+'" "'+location.replace(/["\\]/g," ")+'"';
