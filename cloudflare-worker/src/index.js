@@ -153,15 +153,47 @@ function tourismNormalize(value){return String(value||"").normalize("NFD").repla
 function tourismScore(a,b){const aa=tourismNormalize(a),bb=tourismNormalize(b);if(!aa||!bb)return 0;if(aa===bb)return 1;if(aa.includes(bb)||bb.includes(aa))return .92;const x=new Set(aa.split(" ")),y=new Set(bb.split(" ")),intersection=[...x].filter(t=>y.has(t)).length;return intersection/Math.max(x.size,y.size)}
 function tourismPlain(value){return String(value||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&#039;/g,"'").replace(/&quot;/g,'"').replace(/&#160;/g," ").replace(/\s+/g," ").trim().slice(0,500)}
 async function tourismCommonsPhoto(place){
-  const location=String(place.location||"Kalimantan Barat").split(",")[0];
-  const search='filetype:bitmap "'+String(place.name||"").replace(/["\\]/g," ")+'" "'+location.replace(/["\\]/g," ")+'"';
-  const params=new URLSearchParams({action:"query",generator:"search",gsrsearch:search,gsrnamespace:"6",gsrlimit:"5",prop:"imageinfo",iiprop:"url|extmetadata",iiurlwidth:"1000",format:"json",formatversion:"2"});
-  const response=await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString(),{headers:{"Api-User-Agent":"KalbarKite/1.0 (https://github.com/didincode31-boop/kalbar-kite)"}});
-  if(!response.ok)throw Error("Wikimedia Commons HTTP "+response.status);
-  const payload=await response.json(),pages=payload.query?.pages||[];
-  const ranked=pages.map(page=>{const info=page.imageinfo?.[0]||{},meta=info.extmetadata||{},license=tourismPlain(meta.LicenseShortName?.value),artist=tourismPlain(meta.Artist?.value),score=tourismScore(page.title,place.name);return{page,info,meta,license,artist,score}}).filter(x=>x.info.thumburl&&x.license&&x.score>=.45).sort((a,b)=>b.score-a.score);
-  const best=ranked[0];if(!best)return null;
-  return{imageUrl:best.info.thumburl,imageSource:"Wikimedia Commons",imageTitle:best.page.title||"",imageLicense:best.license,imageLicenseUrl:String(best.meta.LicenseUrl?.value||""),imageAttribution:best.artist||"Kontributor Wikimedia Commons",imagePageUrl:String(best.info.descriptionurl||""),imageSourceUpdatedAt:new Date().toISOString()};
+  const name=String(place.name||"").trim();
+  const location=String(place.location||"Kalimantan Barat").split(",")[0].trim();
+  if(!name)return null;
+  const queries=[
+    'filetype:bitmap "'+name.replace(/["\\]/g," ")+'" "'+location.replace(/["\\]/g," ")+'"',
+    'filetype:bitmap "'+name.replace(/["\\]/g," ")+'"',
+    '"'+name.replace(/["\\]/g," ")+'" "'+location.replace(/["\\]/g," ")+'"'
+  ];
+  const candidates=new Map();
+  for(const search of queries){
+    const params=new URLSearchParams({action:"query",generator:"search",gsrsearch:search,gsrnamespace:"6",gsrlimit:"10",prop:"imageinfo",iiprop:"url|extmetadata",iiurlwidth:"1000",format:"json",formatversion:"2"});
+    const response=await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString(),{headers:{"Api-User-Agent":"KalbarKite/1.0 (https://github.com/didincode31-boop/kalbar-kite)"}});
+    if(!response.ok)throw Error("Wikimedia Commons HTTP "+response.status);
+    const payload=await response.json();
+    for(const page of payload.query?.pages||[])candidates.set(page.pageid,page);
+    if(candidates.size>=10)break;
+  }
+  const nameKey=tourismNormalize(name);
+  const ranked=[...candidates.values()].map(page=>{
+    const info=page.imageinfo?.[0]||{},meta=info.extmetadata||{};
+    const license=tourismPlain(meta.LicenseShortName?.value);
+    const artist=tourismPlain(meta.Artist?.value);
+    const description=tourismPlain(meta.ImageDescription?.value);
+    const titleKey=tourismNormalize(page.title);
+    const descriptionKey=tourismNormalize(description);
+    const exactTitle=titleKey.includes(nameKey);
+    const exactDescription=descriptionKey.includes(nameKey);
+    const score=exactTitle?1:(exactDescription?.9:tourismScore(page.title,name));
+    return{page,info,meta,license,artist,description,score};
+  }).filter(x=>x.info.thumburl&&x.info.descriptionurl&&x.license&&x.score>=.72&&/^https:\/\//.test(x.info.thumburl))
+    .sort((a,b)=>b.score-a.score);
+  const best=ranked[0];
+  if(!best)return null;
+  return{
+    imageUrl:best.info.thumburl,imageSource:"Wikimedia Commons",
+    imageTitle:best.page.title||"",imageLicense:best.license,
+    imageLicenseUrl:String(best.meta.LicenseUrl?.value||""),
+    imageAttribution:best.artist||"Kontributor Wikimedia Commons",
+    imageDescription:best.description,imagePageUrl:String(best.info.descriptionurl||""),
+    imageSourceUpdatedAt:new Date().toISOString()
+  };
 }
 async function handleTourismSync(project,access,actor){
   let rows=await query(project,access,"tourism_places",null,null,5000);
@@ -177,6 +209,10 @@ async function handleTourismSync(project,access,actor){
   const updated=[];
   for(const row of rows){
     const data={...row.data},name=String(data.name||"");
+    if(tourismNormalize(data.sourceName)==="wonderful indonesia"||String(data.sourceUrl||"").includes("indonesia.travel")){
+      data.sourceName="Data awal Kalbar Kite · perlu verifikasi";
+      data.sourceUrl="";
+    }
     let best=null,bestScore=0;
     for(const element of osmElements){const tags=element.tags||{},candidateNames=[tags.name,tags["name:id"],tags["name:en"],tags.alt_name].filter(Boolean);for(const candidate of candidateNames){const score=tourismScore(name,candidate);if(score>bestScore){bestScore=score;best=element}}}
     if(best&&bestScore>=.72){
