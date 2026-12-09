@@ -140,23 +140,7 @@ const List<Map<String, String>> kalbarDonorLocations = [
   {'name': 'UPDRS Sekadau', 'district': 'Kabupaten Sekadau', 'hospital': 'RSUD Sekadau'},
   {'name': 'Unit Pengelola Darah Sintang', 'district': 'Kabupaten Sintang'},
 ];
-const List<Map<String, String>> kalbarBloodUnitDirectory = [
-  {'name':'UTD RSUD Pemangkat','district':'Kabupaten Sambas','address':'RSUD Pemangkat, Kabupaten Sambas (alamat jalan tidak dicantumkan di direktori Kemenkes)','phone':'','kind':'UTD Rumah Sakit','source':'Kemenkes'},
-  {'name':'UTD RSUD Sambas','district':'Kabupaten Sambas','address':'RSUD Sambas, Kabupaten Sambas (alamat jalan tidak dicantumkan di direktori Kemenkes)','phone':'','kind':'UTD Rumah Sakit','source':'Kemenkes'},
-  {'name':'UTD RSUD Teluk Keramat','district':'Kabupaten Sambas','address':'RSUD Teluk Keramat, Kabupaten Sambas (alamat jalan tidak dicantumkan di direktori Kemenkes)','phone':'','kind':'UTD Rumah Sakit','source':'Kemenkes'},
-  {'name':'UTD RSUD Bumi Sebalo','district':'Kabupaten Bengkayang','address':'RSUD Bumi Sebalo, Bengkayang (alamat jalan tidak dicantumkan di direktori Kemenkes)','phone':'','kind':'UTD Rumah Sakit','source':'Kemenkes'},
-  {'name':'UDD PMI Kabupaten Pontianak','district':'Kabupaten Mempawah','address':'Jl. Daeng Manabon No. 34, Mempawah (alamat dari direktori PMI)','phone':'0561691221','kind':'UDD PMI','source':'PMI'},
-  {'name':'UTDRS Dr. Soedarso','district':'Kota Pontianak','address':'RSUD Dr. Soedarso, Pontianak (alamat jalan tidak dicantumkan di direktori Kemenkes)','phone':'','kind':'UTD Rumah Sakit','source':'Kemenkes'},
-  {'name':'UDD PMI Kota Pontianak','district':'Kota Pontianak','address':'Jl. Ahmad Yani, Pontianak 78121','phone':'0561734369','kind':'UDD PMI','source':'PMI'},
-  {'name':'UTD RSUD dr. Abdul Aziz','district':'Kota Singkawang','address':'RSUD dr. Abdul Aziz, Singkawang (alamat jalan tidak dicantumkan di direktori Kemenkes)','phone':'','kind':'UTD Rumah Sakit','source':'Kemenkes'},
-  {'name':'UDD PMI Kota Singkawang','district':'Kota Singkawang','address':'Jl. Dr. Soetomo No. 28 (RSUD dr. Abdul Aziz), Singkawang','phone':'0562631798','kind':'UDD PMI','source':'PMI'},
-  {'name':'UDD PMI Kabupaten Sanggau','district':'Kabupaten Sanggau','address':'Jl. Jend. Sudirman No. 8, Sanggau','phone':'056423179','kind':'UDD PMI','source':'PMI'},
-  {'name':'Unit Pengelola Darah RSUD Sultan Muhammad Jamaludin I','district':'Kabupaten Kayong Utara','address':'RSUD Sultan Muhammad Jamaludin I, Kayong Utara (alamat jalan tidak dicantumkan di direktori Kemenkes)','phone':'','kind':'Unit Pengelola Darah RS','source':'Kemenkes'},
-  {'name':'UTD RSUD dr. Agoesdjam Ketapang','district':'Kabupaten Ketapang','address':'RSUD dr. Agoesdjam, Ketapang (alamat jalan tidak dicantumkan di direktori Kemenkes)','phone':'','kind':'UTD Rumah Sakit','source':'Kemenkes'},
-  {'name':'UTDRS RSUD Tuan Besar Syarif Idrus','district':'Kabupaten Kubu Raya','address':'RSUD Tuan Besar Syarif Idrus, Kubu Raya (alamat jalan tidak dicantumkan di direktori Kemenkes)','phone':'','kind':'UTD Rumah Sakit','source':'Kemenkes'},
-  {'name':'UPDRS Sekadau','district':'Kabupaten Sekadau','address':'RSUD Sekadau, Kabupaten Sekadau (alamat jalan tidak dicantumkan di direktori Kemenkes)','phone':'','kind':'Unit Pengelola Darah RS','source':'Kemenkes'},
-  {'name':'Unit Pengelola Darah Sintang','district':'Kabupaten Sintang','address':'Unit Pengelola Darah, Sintang (alamat jalan tidak dicantumkan di direktori Kemenkes)','phone':'','kind':'Unit Pengelola Darah','source':'Kemenkes'},
-];
+
 const List<String> kalbarTribes = ['Melayu', 'Dayak', 'Tionghoa'];
 
 bool _donorLocationMatchesHospital(String unitName, String district, String hospital) {
@@ -3332,7 +3316,9 @@ class WisataListPage extends StatefulWidget {
 class _WisataListPageState extends State<WisataListPage> {
   final searchController = TextEditingController();
   String filter = 'Semua';
+  String districtFilter = 'Semua Kalbar';
   String search = '';
+  bool _photoHydrationStarted = false;
   final Set<String> favorites = <String>{};
   static const green = Color(0xFF176B37);
   static const chipFilters = ['Semua', 'Air Terjun', 'Gunung', 'Danau', 'Hutan'];
@@ -3348,33 +3334,94 @@ class _WisataListPageState extends State<WisataListPage> {
     super.initState();
     _loadFavorites();
     _placesFuture = _loadPlaces();
+    _placesFuture!.then((items) { if (mounted) _hydrateMissingPhotos(items); });
   }
 
   Future<List<Map<String, dynamic>>> _loadPlaces() async {
-    // Destinasi bersifat publik. Baca seluruh koleksi agar data lama yang
-    // kategori/subtipenya berbeda format tetap bisa dinormalisasi di aplikasi.
-    final snapshot = await _db.collection('tourism_places')
-        .get().timeout(const Duration(seconds: 20));
-    final remotePlaces = snapshot.docs
-        .where((doc) {
-          final data = doc.data();
-          final category = (data['category'] ?? '').toString().trim().toLowerCase();
-          final status = (data['status'] ?? 'published').toString().trim().toLowerCase();
-          return category == widget.category && status == 'published';
-        })
-        .map((doc) => <String, dynamic>{'id': doc.id, ...doc.data()})
-        .toList();
-    if (remotePlaces.isNotEmpty) return remotePlaces;
-
-    // Data awal tetap tampil pada instalasi baru sebelum admin mengimpor seed
-    // ke Firestore. Admin tetap mengelola data permanen melalui Web Worker.
     final rawSeed = await rootBundle.loadString('assets/data/west_kalimantan_tourism_seed.json');
-    final seed = jsonDecode(rawSeed) as List<dynamic>;
-    return seed.whereType<Map<String, dynamic>>().where((item) {
-      final category = (item['category'] ?? '').toString().trim().toLowerCase();
-      final status = (item['status'] ?? 'published').toString().trim().toLowerCase();
-      return category == widget.category && status == 'published';
-    }).map((item) => Map<String, dynamic>.from(item)).toList();
+    final seed = (jsonDecode(rawSeed) as List<dynamic>)
+        .whereType<Map<String, dynamic>>()
+        .where((item) => (item['category'] ?? '').toString().trim().toLowerCase() == widget.category &&
+            (item['status'] ?? 'published').toString().trim().toLowerCase() == 'published')
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+    final merged = <String, Map<String, dynamic>>{};
+    String keyOf(Map<String, dynamic> item) =>
+        (item['id'] ?? item['name'] ?? '').toString().trim().toLowerCase();
+    for (final item in seed) { merged[keyOf(item)] = item; }
+    try {
+      final snapshot = await _db.collection('tourism_places')
+          .get().timeout(const Duration(seconds: 20));
+      for (final doc in snapshot.docs) {
+        final data = doc.data();
+        final category = (data['category'] ?? '').toString().trim().toLowerCase();
+        final status = (data['status'] ?? 'published').toString().trim().toLowerCase();
+        if (category != widget.category || status != 'published') continue;
+        final remote = <String, dynamic>{'id': doc.id, ...data};
+        final key = keyOf(remote);
+        final seedMatch = merged.entries.where((entry) =>
+          (entry.value['name'] ?? '').toString().trim().toLowerCase() ==
+          (remote['name'] ?? '').toString().trim().toLowerCase()).toList();
+        final base = seedMatch.isNotEmpty ? seedMatch.first.value : (merged[key] ?? <String,dynamic>{});
+        merged.removeWhere((_, value) => (value['name'] ?? '').toString().trim().toLowerCase() ==
+          (remote['name'] ?? '').toString().trim().toLowerCase());
+        merged[key] = {...base, ...remote};
+      }
+    } catch (error) {
+      debugPrint('Memuat wisata Firestore gagal, memakai seed lokal: $error');
+    }
+    final cacheRaw = Store.prefs?.getString('tourism_photo_cache_v1');
+    if (cacheRaw != null && cacheRaw.isNotEmpty) {
+      try {
+        final cache = jsonDecode(cacheRaw) as Map<String, dynamic>;
+        for (final item in merged.values) {
+          final cached = cache[(item['id'] ?? item['name'] ?? '').toString()];
+          if ((item['imageUrl'] ?? '').toString().isEmpty && cached is Map) {
+            item.addAll(Map<String, dynamic>.from(cached));
+          }
+        }
+      } catch (_) {}
+    }
+    return merged.values.toList();
+  }
+
+  Future<void> _hydrateMissingPhotos(List<Map<String, dynamic>> places) async {
+    if (_photoHydrationStarted) return;
+    _photoHydrationStarted = true;
+    final missing = places.where((item) =>
+      (item['imageUrl'] ?? '').toString().trim().isEmpty &&
+      (item['name'] ?? '').toString().trim().isNotEmpty).toList();
+    final cache = <String, dynamic>{};
+    final cacheRaw = Store.prefs?.getString('tourism_photo_cache_v1');
+    if (cacheRaw != null) {
+      try { cache.addAll(Map<String, dynamic>.from(jsonDecode(cacheRaw) as Map)); } catch (_) {}
+    }
+    for (var start = 0; start < missing.length; start += 3) {
+      final batch = missing.skip(start).take(3).toList();
+      await Future.wait(batch.map((place) async {
+        final id = (place['id'] ?? place['name']).toString();
+        try {
+          final uri = Uri.parse('https://kalbarkite.dcxcomunity.my.id/api/tourism-photo')
+              .replace(queryParameters: {
+                'name': (place['name'] ?? '').toString(),
+                'location': (place['location'] ?? 'Kalimantan Barat').toString(),
+              });
+          final response = await http.get(uri, headers: const {'Accept':'application/json'})
+              .timeout(const Duration(seconds: 18));
+          if (response.statusCode != 200) return;
+          final payload = jsonDecode(response.body);
+          final photo = payload is Map ? payload['photo'] : null;
+          if (photo is! Map || (photo['imageUrl'] ?? '').toString().isEmpty) return;
+          final values = Map<String, dynamic>.from(photo);
+          place.addAll(values);
+          cache[id] = values;
+          if (mounted) setState(() {});
+        } catch (error) {
+          debugPrint('Foto wisata $id tidak berhasil dimuat: $error');
+        }
+      }));
+      await Store.prefs?.setString('tourism_photo_cache_v1', jsonEncode(cache));
+    }
   }
 
   Future<void> _refreshPlaces() async {
@@ -3401,6 +3448,21 @@ class _WisataListPageState extends State<WisataListPage> {
 
   String _subtype(Map<String, dynamic> data) =>
       (data['subtype'] ?? 'Lainnya').toString().toLowerCase().replaceAll('_', ' ');
+
+  bool _matchesDistrict(Map<String, dynamic> item) {
+    if (districtFilter == 'Semua Kalbar') return true;
+    final configured = item['districts'];
+    if (configured is List) {
+      if (configured.map((value) => value.toString().toLowerCase())
+          .contains(districtFilter.toLowerCase())) return true;
+    }
+    final district = (item['district'] ?? '').toString().toLowerCase();
+    if (district == districtFilter.toLowerCase()) return true;
+    final location = (item['location'] ?? '').toString().toLowerCase();
+    return location.contains(districtFilter.toLowerCase());
+  }
+
+
 
   @override
   Widget build(BuildContext context) {
@@ -3453,7 +3515,7 @@ class _WisataListPageState extends State<WisataListPage> {
             };
             final matchesFilter = filter == 'Semua' ||
                 (subtypeAliases[filter]?.contains(subtype) ?? false);
-            return matchesSearch && matchesFilter;
+            return matchesSearch && matchesFilter && _matchesDistrict(item);
           }).toList()
             ..sort((a, b) {
               final featured = (b['featured'] == true ? 1 : 0).compareTo(a['featured'] == true ? 1 : 0);
@@ -3529,6 +3591,41 @@ class _WisataListPageState extends State<WisataListPage> {
                     ),
                 ]),
               ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Theme.of(context).dividerColor),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    value: districtFilter,
+                    isExpanded: true,
+                    icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                    borderRadius: BorderRadius.circular(14),
+                    hint: const Text('Pilih kabupaten / kota'),
+                    items: [
+                      const DropdownMenuItem(value: 'Semua Kalbar', child: Text('Semua Kalimantan Barat')),
+                      ...kalbarDistricts.map((district) => DropdownMenuItem(
+                        value: district, child: Text(district),
+                      )),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) setState(() => districtFilter = value);
+                    },
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                districtFilter == 'Semua Kalbar'
+                  ? 'Menampilkan destinasi dari seluruh kabupaten dan kota di Kalbar'
+                  : 'Menampilkan wisata di $districtFilter',
+                style: GoogleFonts.manrope(fontSize: 11, fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ),
               const SizedBox(height: 18),
               if (widget.category == 'alam')
                 Padding(
@@ -3569,7 +3666,7 @@ class _WisataListPageState extends State<WisataListPage> {
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 Expanded(child: Text('Rekomendasi $heading', style: GoogleFonts.fredoka(
                   fontSize: 21, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface))),
-                TextButton(onPressed: () => setState(() => filter = 'Semua'),
+                TextButton(onPressed: () => setState(() { filter = 'Semua'; districtFilter = 'Semua Kalbar'; }),
                   child: const Text('Lihat Semua', style: TextStyle(color: green, fontWeight: FontWeight.w700))),
               ]),
               if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData)
@@ -7880,89 +7977,6 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
     }
   }
 
-  Future<void> _openBloodUnitDirectory() async {
-    final rows = kalbarBloodUnitDirectory;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: SizedBox(
-          height: MediaQuery.of(sheetContext).size.height * .82,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('UTD, UDD PMI & Unit Pengelola Darah',
-                    style: GoogleFonts.fredoka(fontSize: 20, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 4),
-                  Text('15 unit tercatat pada direktori Kemenkes. Alamat dan nomor telepon ditampilkan jika tersedia pada direktori resmi PMI.',
-                    style: GoogleFonts.manrope(fontSize: 11.5, height: 1.35,
-                      color: Theme.of(sheetContext).colorScheme.onSurfaceVariant)),
-                  const SizedBox(height: 6),
-                  TextButton.icon(
-                    onPressed: () => launchUrl(Uri.parse('https://keslan.kemkes.go.id/upd'), mode: LaunchMode.externalApplication),
-                    icon: const Icon(Icons.verified_outlined, size: 17),
-                    label: const Text('Direktori UTD Kemenkes'),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => launchUrl(Uri.parse('https://ayodonor.pmi.or.id/kontakpmi.php'), mode: LaunchMode.externalApplication),
-                    icon: const Icon(Icons.contact_phone_outlined, size: 17),
-                    label: const Text('Kontak UDD PMI'),
-                  ),
-                ]),
-              ),
-              const Divider(height: 1),
-              Expanded(
-                child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(12, 6, 12, 18),
-                  itemCount: rows.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
-                  itemBuilder: (ctx, index) {
-                    final row = rows[index];
-                    final phone = row['phone'] ?? '';
-                    return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      leading: CircleAvatar(
-                        backgroundColor: const Color(0xFFFFE8ED),
-                        child: Icon(row['kind'] == 'UDD PMI' ? Icons.volunteer_activism_rounded : Icons.local_hospital_rounded,
-                          color: const Color(0xFFB91F3C), size: 20),
-                      ),
-                      title: Text(row['name']!, style: GoogleFonts.manrope(fontSize: 13.5, fontWeight: FontWeight.w800)),
-                      subtitle: Text('${row['district']} • ${row['address']}\nSumber: ${row['source']}',
-                        style: GoogleFonts.manrope(fontSize: 11, height: 1.35)),
-                      isThreeLine: true,
-                      trailing: PopupMenuButton<String>(
-                        tooltip: 'Aksi',
-                        onSelected: (value) async {
-                          if (value == 'map') {
-                            await _openMap(row['name']!, row['district']!);
-                          } else if (value == 'phone' && phone.isNotEmpty) {
-                            await launchUrl(Uri(scheme: 'tel', path: phone), mode: LaunchMode.externalApplication);
-                          } else if (value == 'phone' && mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Nomor telepon belum dicantumkan pada sumber resmi yang diperiksa.')),
-                            );
-                          }
-                        },
-                        itemBuilder: (_) => [
-                          const PopupMenuItem(value: 'map', child: Text('Lihat peta')),
-                          PopupMenuItem(value: 'phone', child: Text(phone.isEmpty ? 'Telepon tidak tersedia' : 'Telepon')),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Future<void> _openDonorChat(Map<String, String> item) async {
     final myUid = _auth.currentUser?.uid ?? '';
     if (myUid.isEmpty) {
@@ -8368,37 +8382,6 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
                   ])),
                   Icon(Icons.chevron_right_rounded,color:theme.colorScheme.onSurfaceVariant,size:24),
                 ])))),
-          const SizedBox(height:12),
-          Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
-            child: InkWell(
-              onTap: _openBloodUnitDirectory,
-              borderRadius: BorderRadius.circular(16),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                decoration: BoxDecoration(
-                  color: dark ? const Color(0xFF2B2026) : const Color(0xFFFFF4F5),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE9B9C2)),
-                ),
-                child: Row(children: [
-                  const Icon(Icons.local_hospital_rounded, color: Color(0xFFB91F3C), size: 25),
-                  const SizedBox(width: 11),
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Cari UTD & PMI Kalbar',
-                      style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w800,
-                        color: theme.colorScheme.onSurface)),
-                    const SizedBox(height: 2),
-                    Text('15 unit terdata • alamat dan kontak resmi yang tersedia',
-                      style: GoogleFonts.manrope(fontSize: 10.5, fontWeight: FontWeight.w600,
-                        color: theme.colorScheme.onSurfaceVariant)),
-                  ])),
-                  const Icon(Icons.chevron_right_rounded, color: Color(0xFFB91F3C)),
-                ]),
-              ),
-            ),
-          ),
           const SizedBox(height:14),
           IntrinsicHeight(child:Row(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
             _actionTile(donor:true,title:'Menjadi Pendonor',subtitle:'Daftarkan diri dan bantu selamatkan nyawa',onTap:()=>_openForm(false)),
