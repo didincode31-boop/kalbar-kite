@@ -202,9 +202,16 @@ async function handleTourismSync(project,access,actor){
   if(!names.length)throw Object.assign(Error("Belum ada nama destinasi untuk disinkronkan."),{status:400});
   const pattern=names.map(name=>name.replace(/[^a-zA-Z0-9 ]/g," ").replace(/\s+/g," ").trim()).filter(Boolean).join("|");
   const overpassQuery='[out:json][timeout:25];(nwr["name"~"^('+pattern+')$",i](-3.5,107.5,2.5,111.5););out center tags;';
-  const osmResponse=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded","user-agent":"KalbarKite/1.0 (https://github.com/didincode31-boop/kalbar-kite)"},body:"data="+encodeURIComponent(overpassQuery)});
-  if(!osmResponse.ok)throw Object.assign(Error("OpenStreetMap Overpass sedang membatasi permintaan (HTTP "+osmResponse.status+"). Coba lagi beberapa menit."),{status:503});
-  const osmPayload=await osmResponse.json(),osmElements=osmPayload.elements||[];
+  let osmElements=[],osmLookupError="";
+  try{
+    const osmResponse=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded","user-agent":"KalbarKite/1.0 (https://github.com/didincode31-boop/kalbar-kite)"},body:"data="+encodeURIComponent(overpassQuery)});
+    if(!osmResponse.ok)throw Error("OpenStreetMap Overpass HTTP "+osmResponse.status);
+    const osmPayload=await osmResponse.json();
+    osmElements=osmPayload.elements||[];
+  }catch(error){
+    osmLookupError=String(error?.message||error);
+    console.warn("OSM lookup failed; continuing photo lookup:",osmLookupError);
+  }
   let coordinatesUpdated=0,photosAdded=0,photosSkipped=0;
   const updated=[];
   for(const row of rows){
@@ -227,7 +234,7 @@ async function handleTourismSync(project,access,actor){
     updated.push({id:row.id,data});
   }
   const written=await commitDocs(project,access,"tourism_places",updated);
-  return{ok:true,total:rows.length,coordinatesUpdated,photosAdded,photosSkipped,firestoreUpdated:written,osmCandidates:osmElements.length,message:"Data lokasi dari OpenStreetMap dan kandidat foto berlisensi dari Wikimedia Commons telah diproses. Foto manual tidak ditimpa."};
+  return{ok:true,total:rows.length,coordinatesUpdated,photosAdded,photosSkipped,firestoreUpdated:written,osmCandidates:osmElements.length,osmLookupError,message:osmLookupError?"Pencarian koordinat OSM gagal, tetapi pencarian foto Commons tetap dijalankan.":"Data koordinat OSM dan kandidat foto berlisensi Commons telah diproses. Foto manual tidak ditimpa."};
 }
 
 async function handleApi(request,env){const requestUrl=new URL(request.url),origin=request.headers.get("origin"),fetchSite=request.headers.get("sec-fetch-site"),allowedMethods=new Set(["GET","POST","PATCH","DELETE"]);if(!allowedMethods.has(request.method))throw Object.assign(Error("Metode tidak diizinkan."),{status:405});if(origin&&origin!==requestUrl.origin)throw Object.assign(Error("Permintaan lintas-origin ditolak."),{status:403});if(fetchSite==="cross-site")throw Object.assign(Error("Permintaan lintas-situs ditolak."),{status:403});const contentLength=Number(request.headers.get("content-length")||0);if(contentLength>1048576)throw Object.assign(Error("Ukuran permintaan melebihi batas 1 MB."),{status:413});const project=env.FIREBASE_PROJECT_ID,sa=JSON.parse(env.FIREBASE_SERVICE_ACCOUNT||"{}");if(!project||sa.project_id!==project)throw Object.assign(Error("Konfigurasi Worker belum lengkap. Periksa FIREBASE_PROJECT_ID dan FIREBASE_SERVICE_ACCOUNT."),{status:503});const access=await getAccessToken(sa),url=new URL(request.url),path=url.pathname.replace(/^\/api\/?/,""),method=request.method;if(path==="social-notification"&&method==="POST")return await handleSocialNotification(request,env,project,access);const actor=await verifyAdmin(request,env,project,access);
