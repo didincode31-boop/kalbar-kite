@@ -13,7 +13,11 @@
     "sourceName": "Data awal Kalbar Kite · perlu verifikasi",
     "sourceUrl": "",
     "status": "published",
-    "featured": true
+    "featured": true,
+    "districts": [
+      "Kota Pontianak"
+    ],
+    "district": "Kota Pontianak"
   },
   {
     "id": "sungai-kapuas",
@@ -29,7 +33,24 @@
     "sourceName": "Data awal Kalbar Kite · perlu verifikasi",
     "sourceUrl": "",
     "status": "published",
-    "featured": true
+    "featured": true,
+    "districts": [
+      "Kabupaten Sambas",
+      "Kabupaten Bengkayang",
+      "Kabupaten Landak",
+      "Kabupaten Mempawah",
+      "Kabupaten Sanggau",
+      "Kabupaten Ketapang",
+      "Kabupaten Sintang",
+      "Kabupaten Kapuas Hulu",
+      "Kabupaten Sekadau",
+      "Kabupaten Melawi",
+      "Kabupaten Kayong Utara",
+      "Kabupaten Kubu Raya",
+      "Kota Pontianak",
+      "Kota Singkawang"
+    ],
+    "district": "Lintas Kabupaten/Kota"
   },
   {
     "id": "keraton-kadariah",
@@ -45,7 +66,11 @@
     "sourceName": "Data awal Kalbar Kite · perlu verifikasi",
     "sourceUrl": "",
     "status": "published",
-    "featured": true
+    "featured": true,
+    "districts": [
+      "Kota Pontianak"
+    ],
+    "district": "Kota Pontianak"
   },
   {
     "id": "rumah-radakng",
@@ -61,7 +86,11 @@
     "sourceName": "Data awal Kalbar Kite · perlu verifikasi",
     "sourceUrl": "",
     "status": "published",
-    "featured": true
+    "featured": true,
+    "districts": [
+      "Kota Pontianak"
+    ],
+    "district": "Kota Pontianak"
   },
   {
     "id": "museum-kalbar",
@@ -77,7 +106,11 @@
     "sourceName": "Data awal Kalbar Kite · perlu verifikasi",
     "sourceUrl": "",
     "status": "published",
-    "featured": false
+    "featured": false,
+    "districts": [
+      "Kota Pontianak"
+    ],
+    "district": "Kota Pontianak"
   },
   {
     "id": "taman-digulis",
@@ -93,7 +126,11 @@
     "sourceName": "Data awal Kalbar Kite · perlu verifikasi",
     "sourceUrl": "",
     "status": "published",
-    "featured": false
+    "featured": false,
+    "districts": [
+      "Kota Pontianak"
+    ],
+    "district": "Kota Pontianak"
   },
   {
     "id": "taman-alun-kapuas",
@@ -109,7 +146,11 @@
     "sourceName": "Studi pemetaan destinasi wisata Kalimantan Barat (2024)",
     "sourceUrl": "https://easpublisher.com/media/features_articles/EASJEBM_76_237-246.pdf",
     "status": "published",
-    "featured": false
+    "featured": false,
+    "districts": [
+      "Kota Pontianak"
+    ],
+    "district": "Kota Pontianak"
   },
   {
     "id": "danau-sentarum",
@@ -125,7 +166,11 @@
     "sourceName": "Data awal Kalbar Kite · perlu verifikasi",
     "sourceUrl": "",
     "status": "published",
-    "featured": true
+    "featured": true,
+    "districts": [
+      "Kabupaten Kapuas Hulu"
+    ],
+    "district": "Kabupaten Kapuas Hulu"
   },
   {
     "id": "betung-kerihun",
@@ -141,7 +186,11 @@
     "sourceName": "Studi pemetaan destinasi wisata Kalimantan Barat (2024)",
     "sourceUrl": "https://easpublisher.com/media/features_articles/EASJEBM_76_237-246.pdf",
     "status": "published",
-    "featured": false
+    "featured": false,
+    "districts": [
+      "Kabupaten Kapuas Hulu"
+    ],
+    "district": "Kabupaten Kapuas Hulu"
   },
   {
     "id": "pulau-datok",
@@ -157,7 +206,11 @@
     "sourceName": "Data awal Kalbar Kite · perlu verifikasi",
     "sourceUrl": "",
     "status": "published",
-    "featured": true
+    "featured": true,
+    "districts": [
+      "Kabupaten Kayong Utara"
+    ],
+    "district": "Kabupaten Kayong Utara"
   },
   {
     "id": "gunung-palung",
@@ -173,7 +226,12 @@
     "sourceName": "Studi pemetaan destinasi wisata Kalimantan Barat (2024)",
     "sourceUrl": "https://easpublisher.com/media/features_articles/EASJEBM_76_237-246.pdf",
     "status": "published",
-    "featured": false
+    "featured": false,
+    "districts": [
+      "Kabupaten Ketapang",
+      "Kabupaten Kayong Utara"
+    ],
+    "district": "Lintas Kabupaten/Kota"
   },
   {
     "id": "pulau-lemukutan",
@@ -189,7 +247,11 @@
     "sourceName": "Studi pemetaan destinasi wisata Kalimantan Barat (2024)",
     "sourceUrl": "https://easpublisher.com/media/features_articles/EASJEBM_76_237-246.pdf",
     "status": "published",
-    "featured": true
+    "featured": true,
+    "districts": [
+      "Kabupaten Bengkayang"
+    ],
+    "district": "Kabupaten Bengkayang"
   },
   {
     "id": "riam-merasap",
@@ -205,7 +267,11 @@
     "sourceName": "Studi pemetaan destinasi wisata Kalimantan Barat (2024)",
     "sourceUrl": "https://easpublisher.com/media/features_articles/EASJEBM_76_237-246.pdf",
     "status": "published",
-    "featured": false
+    "featured": false,
+    "districts": [
+      "Kabupaten Bengkayang"
+    ],
+    "district": "Kabupaten Bengkayang"
   },
   {
     "id": "pantai-temajuk",
@@ -221,7 +287,11 @@
     "sourceName": "Studi pemetaan destinasi wisata Kalimantan Barat (2024)",
     "sourceUrl": "https://easpublisher.com/media/features_articles/EASJEBM_76_237-246.pdf",
     "status": "published",
-    "featured": true
+    "featured": true,
+    "districts": [
+      "Kabupaten Sambas"
+    ],
+    "district": "Kabupaten Sambas"
   },
   {
     "id": "keraton-amantubillah",
@@ -237,7 +307,11 @@
     "sourceName": "Studi pemetaan destinasi wisata Kalimantan Barat (2024)",
     "sourceUrl": "https://easpublisher.com/media/features_articles/EASJEBM_76_237-246.pdf",
     "status": "published",
-    "featured": false
+    "featured": false,
+    "districts": [
+      "Kabupaten Mempawah"
+    ],
+    "district": "Kabupaten Mempawah"
   },
   {
     "id": "bukit-kelam",
@@ -253,7 +327,11 @@
     "sourceName": "Studi pemetaan destinasi wisata Kalimantan Barat (2024)",
     "sourceUrl": "https://easpublisher.com/media/features_articles/EASJEBM_76_237-246.pdf",
     "status": "published",
-    "featured": true
+    "featured": true,
+    "districts": [
+      "Kabupaten Sintang"
+    ],
+    "district": "Kabupaten Sintang"
   },
   {
     "id": "riam-dait",
@@ -269,7 +347,11 @@
     "sourceName": "Studi pemetaan destinasi wisata Kalimantan Barat (2024)",
     "sourceUrl": "https://easpublisher.com/media/features_articles/EASJEBM_76_237-246.pdf",
     "status": "published",
-    "featured": false
+    "featured": false,
+    "districts": [
+      "Kabupaten Landak"
+    ],
+    "district": "Kabupaten Landak"
   },
   {
     "id": "wisata-batu-jato",
@@ -285,6 +367,219 @@
     "sourceName": "Studi pemetaan destinasi wisata Kalimantan Barat (2024)",
     "sourceUrl": "https://easpublisher.com/media/features_articles/EASJEBM_76_237-246.pdf",
     "status": "published",
-    "featured": false
+    "featured": false,
+    "districts": [
+      "Kabupaten Sekadau"
+    ],
+    "district": "Kabupaten Sekadau"
+  },
+  {
+    "id": "riam-parangek",
+    "name": "Air Terjun Riam Parangek",
+    "category": "alam",
+    "subtype": "Air Terjun",
+    "location": "Dusun Segonde, Desa Pisak, Kecamatan Tujuh Belas, Kabupaten Bengkayang, Kalimantan Barat",
+    "district": "Kabupaten Bengkayang",
+    "districts": [
+      "Kabupaten Bengkayang"
+    ],
+    "description": "Air terjun dan aliran riam di kawasan Segonde, Kecamatan Tujuh Belas. Periksa kondisi akses dan keselamatan setempat sebelum berkunjung.",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Air+Terjun+Riam+Parangek+Bengkayang",
+    "sourceName": "Direktori tempat wisata · perlu verifikasi",
+    "sourceUrl": "",
+    "status": "published"
+  },
+  {
+    "id": "pantai-pb-jungkat",
+    "name": "Pantai PB Jungkat",
+    "category": "alam",
+    "subtype": "Pantai",
+    "location": "Desa Sei Nipah, Kecamatan Jongkat, Kabupaten Mempawah, Kalimantan Barat",
+    "district": "Kabupaten Mempawah",
+    "districts": [
+      "Kabupaten Mempawah"
+    ],
+    "description": "Kawasan rekreasi tepi air di wilayah Jungkat, Kabupaten Mempawah.",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Pantai+PB+Jungkat+Mempawah",
+    "sourceName": "Direktori tempat wisata · perlu verifikasi",
+    "sourceUrl": "",
+    "status": "published"
+  },
+  {
+    "id": "air-terjun-sambora",
+    "name": "Air Terjun Sambora",
+    "category": "alam",
+    "subtype": "Air Terjun",
+    "location": "Desa Sambora, Kecamatan Toho, Kabupaten Mempawah, Kalimantan Barat",
+    "district": "Kabupaten Mempawah",
+    "districts": [
+      "Kabupaten Mempawah"
+    ],
+    "description": "Air terjun di kawasan perbukitan Desa Sambora, Kecamatan Toho. Debit air dan akses dapat berubah menurut musim.",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Air+Terjun+Sambora+Mempawah",
+    "sourceName": "Direktori tempat wisata · perlu verifikasi",
+    "sourceUrl": "",
+    "status": "published"
+  },
+  {
+    "id": "pantai-sinam",
+    "name": "Pantai Sinam",
+    "category": "alam",
+    "subtype": "Pantai",
+    "location": "Pemangkat, Kabupaten Sambas, Kalimantan Barat",
+    "district": "Kabupaten Sambas",
+    "districts": [
+      "Kabupaten Sambas"
+    ],
+    "description": "Pantai publik di kawasan Pemangkat, Kabupaten Sambas.",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Pantai+Sinam+Pemangkat",
+    "sourceName": "Direktori tempat wisata · perlu verifikasi",
+    "sourceUrl": "",
+    "status": "published"
+  },
+  {
+    "id": "air-terjun-kilawik",
+    "name": "Air Terjun Kilawik",
+    "category": "alam",
+    "subtype": "Air Terjun",
+    "location": "Desa Kaliau, Kecamatan Sajingan Besar, Kabupaten Sambas, Kalimantan Barat",
+    "district": "Kabupaten Sambas",
+    "districts": [
+      "Kabupaten Sambas"
+    ],
+    "description": "Air terjun di wilayah Sajingan Besar. Akses menuju lokasi perlu direncanakan bersama informasi warga atau pengelola setempat.",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Air+Terjun+Kilawik+Sajingan+Besar",
+    "sourceName": "Direktori tempat wisata · perlu verifikasi",
+    "sourceUrl": "",
+    "status": "published"
+  },
+  {
+    "id": "pantai-surga-putih",
+    "name": "Pantai Surga Putih Kalimantan",
+    "category": "alam",
+    "subtype": "Pantai",
+    "location": "Desa Kalimantan, Kecamatan Paloh, Kabupaten Sambas, Kalimantan Barat",
+    "district": "Kabupaten Sambas",
+    "districts": [
+      "Kabupaten Sambas"
+    ],
+    "description": "Destinasi pantai di Kecamatan Paloh, Kabupaten Sambas.",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Pantai+Surga+Putih+Paloh+Sambas",
+    "sourceName": "Direktori tempat wisata · perlu verifikasi",
+    "sourceUrl": "",
+    "status": "published"
+  },
+  {
+    "id": "pantai-tanah-hitam",
+    "name": "Pantai Tanah Hitam",
+    "category": "alam",
+    "subtype": "Pantai",
+    "location": "Kecamatan Paloh, Kabupaten Sambas, Kalimantan Barat",
+    "district": "Kabupaten Sambas",
+    "districts": [
+      "Kabupaten Sambas"
+    ],
+    "description": "Kawasan pantai pesisir di Kecamatan Paloh, Kabupaten Sambas.",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Pantai+Tanah+Hitam+Paloh+Sambas",
+    "sourceName": "Direktori tempat wisata · perlu verifikasi",
+    "sourceUrl": "",
+    "status": "published"
+  },
+  {
+    "id": "air-terjun-terinting",
+    "name": "Air Terjun Terinting",
+    "category": "alam",
+    "subtype": "Air Terjun",
+    "location": "Kecamatan Air Besar, Kabupaten Landak, Kalimantan Barat",
+    "district": "Kabupaten Landak",
+    "districts": [
+      "Kabupaten Landak"
+    ],
+    "description": "Air terjun di kawasan hutan Kecamatan Air Besar. Perjalanan menuju lokasi memerlukan persiapan dan informasi akses lokal.",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Air+Terjun+Terinting+Landak",
+    "sourceName": "Direktori tempat wisata · perlu verifikasi",
+    "sourceUrl": "",
+    "status": "published"
+  },
+  {
+    "id": "rumah-pelangi",
+    "name": "Kawasan Konservasi Alam Rumah Pelangi",
+    "category": "alam",
+    "subtype": "Hutan",
+    "location": "Desa Teluk Bakung, Kecamatan Sungai Ambawang, Kabupaten Kubu Raya, Kalimantan Barat",
+    "district": "Kabupaten Kubu Raya",
+    "districts": [
+      "Kabupaten Kubu Raya"
+    ],
+    "description": "Kawasan konservasi dan ruang ekowisata berbasis alam di Sungai Ambawang.",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Rumah+Pelangi+Teluk+Bakung",
+    "sourceName": "Direktori tempat wisata · perlu verifikasi",
+    "sourceUrl": "",
+    "status": "published"
+  },
+  {
+    "id": "agro-dream-land",
+    "name": "Agro Wisata Dream Land",
+    "category": "alam",
+    "subtype": "Hutan",
+    "location": "Pal Sembilan, Kecamatan Sungai Kakap, Kabupaten Kubu Raya, Kalimantan Barat",
+    "district": "Kabupaten Kubu Raya",
+    "districts": [
+      "Kabupaten Kubu Raya"
+    ],
+    "description": "Kawasan agrowisata dan rekreasi keluarga di Sungai Kakap.",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Agro+Wisata+Dream+Land+Kubu+Raya",
+    "sourceName": "Direktori tempat wisata · perlu verifikasi",
+    "sourceUrl": "",
+    "status": "published"
+  },
+  {
+    "id": "wisata-amal-zone",
+    "name": "Wisata Amal Zone",
+    "category": "alam",
+    "subtype": "Danau",
+    "location": "Sungai Kakap, Kabupaten Kubu Raya, Kalimantan Barat",
+    "district": "Kabupaten Kubu Raya",
+    "districts": [
+      "Kabupaten Kubu Raya"
+    ],
+    "description": "Kawasan rekreasi keluarga di Sungai Kakap, Kabupaten Kubu Raya.",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Wisata+Amal+Zone+Kubu+Raya",
+    "sourceName": "Direktori tempat wisata · perlu verifikasi",
+    "sourceUrl": "",
+    "status": "published"
+  },
+  {
+    "id": "rekadena",
+    "name": "Taman Agrowisata Rekadena",
+    "category": "alam",
+    "subtype": "Hutan",
+    "location": "Desa Jeruju Besar, Kecamatan Sungai Kakap, Kabupaten Kubu Raya, Kalimantan Barat",
+    "district": "Kabupaten Kubu Raya",
+    "districts": [
+      "Kabupaten Kubu Raya"
+    ],
+    "description": "Taman agrowisata dengan suasana perkebunan tropis di Jeruju Besar.",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Taman+Agrowisata+Rekadena+Kubu+Raya",
+    "sourceName": "Direktori tempat wisata · perlu verifikasi",
+    "sourceUrl": "",
+    "status": "published"
+  },
+  {
+    "id": "tn-bukit-baka-bukit-raya",
+    "name": "Taman Nasional Bukit Baka Bukit Raya",
+    "category": "alam",
+    "subtype": "Gunung",
+    "location": "Kabupaten Sintang dan Kabupaten Melawi, Kalimantan Barat",
+    "district": "Lintas Kabupaten/Kota",
+    "districts": [
+      "Kabupaten Sintang",
+      "Kabupaten Melawi"
+    ],
+    "description": "Kawasan taman nasional pegunungan yang melintasi Kalimantan Barat dan Kalimantan Tengah. Ikuti ketentuan resmi pengelola kawasan.",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Taman+Nasional+Bukit+Baka+Bukit+Raya",
+    "sourceName": "Direktori tempat wisata · perlu verifikasi",
+    "sourceUrl": "",
+    "status": "published"
   }
 ]
