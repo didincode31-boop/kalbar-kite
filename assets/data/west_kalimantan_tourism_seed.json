@@ -581,5 +581,150 @@
     "sourceName": "Direktori tempat wisata · perlu verifikasi",
     "sourceUrl": "",
     "status": "published"
+  },
+  {
+    "id": "danau-laet",
+    "name": "Danau Laet",
+    "category": "alam",
+    "subtype": "Danau",
+    "location": "Kecamatan Tayan Hilir, Kabupaten Sanggau, Kalimantan Barat",
+    "district": "Kabupaten Sanggau",
+    "districts": [
+      "Kabupaten Sanggau"
+    ],
+    "description": "Destinasi danau di Kabupaten Sanggau. Pastikan informasi akses dan fasilitas terkini kepada pengelola atau warga setempat.",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Danau+Laet+Sanggau",
+    "sourceName": "Disporapar Kalbar · media lokal",
+    "sourceUrl": "https://insidepontianak.com/sanggau/43887/disporapar-kalbar-potensi-wisata-sanggau-besar-tinggal-benahi-akses-dan-jaga-kebersihan",
+    "status": "published"
+  },
+  {
+    "id": "pancur-aji",
+    "name": "Taman Wisata Pancur Aji",
+    "category": "alam",
+    "subtype": "Air Terjun",
+    "location": "Kabupaten Sanggau, Kalimantan Barat",
+    "district": "Kabupaten Sanggau",
+    "districts": [
+      "Kabupaten Sanggau"
+    ],
+    "description": "Destinasi wisata alam di Kabupaten Sanggau. Cek akses dan ketentuan kunjungan sebelum berangkat.",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Taman+Wisata+Pancur+Aji+Sanggau",
+    "sourceName": "Disporapar Kalbar · media lokal",
+    "sourceUrl": "https://insidepontianak.com/sanggau/43887/disporapar-kalbar-potensi-wisata-sanggau-besar-tinggal-benahi-akses-dan-jaga-kebersihan",
+    "status": "published"
+  },
+  {
+    "id": "air-terjun-entoba",
+    "name": "Air Terjun Entoba",
+    "category": "alam",
+    "subtype": "Air Terjun",
+    "location": "Desa Sungai Bakah, Kecamatan Pinoh Selatan, Kabupaten Melawi, Kalimantan Barat",
+    "district": "Kabupaten Melawi",
+    "districts": [
+      "Kabupaten Melawi"
+    ],
+    "description": "Air terjun di Desa Sungai Bakah, Kecamatan Pinoh Selatan. Akses dilaporkan menantang; rencanakan perjalanan dan konfirmasi kondisi jalur kepada warga setempat.",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Air+Terjun+Entoba+Melawi",
+    "sourceName": "RRI",
+    "sourceUrl": "https://rri.co.id/pontianak/hobi/1500633/menikmati-segarnya-air-terjun-entoba-di-melawi",
+    "status": "published"
+  },
+  {
+    "id": "nokan-nayan",
+    "name": "Air Terjun Nokan Nayan",
+    "category": "alam",
+    "subtype": "Air Terjun",
+    "location": "Kecamatan Menukung, Kabupaten Melawi, Kalimantan Barat",
+    "district": "Kabupaten Melawi",
+    "districts": [
+      "Kabupaten Melawi"
+    ],
+    "description": "Destinasi air terjun di Kecamatan Menukung, Kabupaten Melawi. Konfirmasi kondisi akses dan pendamping lokal sebelum berkunjung.",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Air+Terjun+Nokan+Nayan+Melawi",
+    "sourceName": "Kalbar Time",
+    "sourceUrl": "https://kalbar.pikiran-rakyat.com/travel/pr-3429480661/5-tempat-wisata-terbaik-di-kabupaten-melawi-kalbar-surga-tersembunyi-di-pedalaman-borneo",
+    "status": "published"
+  },
+  {
+    "id": "pantai-batu-burung",
+    "name": "Pantai Batu Burung",
+    "category": "alam",
+    "subtype": "Pantai",
+    "location": "Kelurahan Sedau, Kecamatan Singkawang Selatan, Kota Singkawang, Kalimantan Barat",
+    "district": "Kota Singkawang",
+    "districts": [
+      "Kota Singkawang"
+    ],
+    "description": "Pantai dengan formasi batu granit di kawasan Sedau, Singkawang Selatan.",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Pantai+Batu+Burung+Singkawang",
+    "sourceName": "Indonesia Travel",
+    "sourceUrl": "https://www.indonesia.travel/id/id/destination/kalimantan/west-kalimantan/singkawang",
+    "status": "published"
+  },
+  {
+    "id": "pantai-pasir-panjang",
+    "name": "Pantai Pasir Panjang",
+    "category": "alam",
+    "subtype": "Pantai",
+    "location": "Sedau, Kecamatan Singkawang Selatan, Kota Singkawang, Kalimantan Barat",
+    "district": "Kota Singkawang",
+    "districts": [
+      "Kota Singkawang"
+    ],
+    "description": "Kawasan pantai dan rekreasi terpadu di wilayah Sedau, Singkawang Selatan.",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Pantai+Pasir+Panjang+Singkawang",
+    "sourceName": "Indonesia Travel",
+    "sourceUrl": "https://www.indonesia.travel/id/id/destination/kalimantan/west-kalimantan/singkawang",
+    "status": "published"
+  },
+  {
+    "id": "danau-biru-singkawang",
+    "name": "Danau Biru Singkawang",
+    "category": "alam",
+    "subtype": "Danau",
+    "location": "Roban, Kecamatan Singkawang Tengah, Kota Singkawang, Kalimantan Barat",
+    "district": "Kota Singkawang",
+    "districts": [
+      "Kota Singkawang"
+    ],
+    "description": "Danau yang terbentuk dari area bekas penambangan dan dikenal sebagai lokasi rekreasi serta fotografi. Perhatikan keselamatan dan aturan akses setempat.",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Danau+Biru+Singkawang",
+    "sourceName": "Indonesia Travel",
+    "sourceUrl": "https://www.indonesia.travel/id/id/destination/kalimantan/west-kalimantan/singkawang",
+    "status": "published"
+  },
+  {
+    "id": "mangrove-setapuk",
+    "name": "Kawasan Mangrove Setapuk",
+    "category": "alam",
+    "subtype": "Hutan",
+    "location": "Setapuk Besar, Kecamatan Singkawang Utara, Kota Singkawang, Kalimantan Barat",
+    "district": "Kota Singkawang",
+    "districts": [
+      "Kota Singkawang"
+    ],
+    "description": "Kawasan ekosistem mangrove pesisir di Singkawang Utara.",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Mangrove+Setapuk+Singkawang",
+    "sourceName": "Indonesia Travel",
+    "sourceUrl": "https://www.indonesia.travel/id/id/destination/kalimantan/west-kalimantan/singkawang",
+    "status": "published"
+  },
+  {
+    "id": "cagar-alam-gunung-raya-pasi",
+    "name": "Cagar Alam Gunung Raya Pasi",
+    "category": "alam",
+    "subtype": "Gunung",
+    "location": "Kota Singkawang dan Kabupaten Bengkayang, Kalimantan Barat",
+    "district": "Lintas Kabupaten/Kota",
+    "districts": [
+      "Kota Singkawang",
+      "Kabupaten Bengkayang"
+    ],
+    "description": "Kawasan konservasi yang dikelola Balai KSDA Kalimantan Barat. Akses wisata mengikuti aturan pengelola kawasan konservasi.",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Cagar+Alam+Gunung+Raya+Pasi",
+    "sourceName": "KSDAE",
+    "sourceUrl": "https://ksdae.kehutanan.go.id/artikel/9651/Mengunjungi-10-Gunung-di-Cagar-Alam-Raya-Pasi.html",
+    "status": "published"
   }
 ]
