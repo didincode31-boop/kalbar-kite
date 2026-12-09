@@ -168,7 +168,7 @@ async function handleTourismSync(project,access,actor){
   if(!rows.length){await commitDocs(project,access,"tourism_places",TOURISM_SEED.map(item=>({id:item.id,data:item})));rows=TOURISM_SEED.map(item=>({id:item.id,data:item}));}
   const names=rows.map(row=>String(row.data.name||"").trim()).filter(Boolean);
   if(!names.length)throw Object.assign(Error("Belum ada nama destinasi untuk disinkronkan."),{status:400});
-  const pattern=names.map(name=>name.replace(/[^a-zA-Z0-9 ]/g," ").replace(/\\s+/g," ").trim()).filter(Boolean).join("|");
+  const pattern=names.map(name=>name.replace(/[^a-zA-Z0-9 ]/g," ").replace(/\s+/g," ").trim()).filter(Boolean).join("|");
   const overpassQuery='[out:json][timeout:25];(nwr["name"~"^('+pattern+')$",i](-3.5,107.5,2.5,111.5););out center tags;';
   const osmResponse=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded","user-agent":"KalbarKite/1.0 (https://github.com/didincode31-boop/kalbar-kite)"},body:"data="+encodeURIComponent(overpassQuery)});
   if(!osmResponse.ok)throw Object.assign(Error("OpenStreetMap Overpass sedang membatasi permintaan (HTTP "+osmResponse.status+"). Coba lagi beberapa menit."),{status:503});
