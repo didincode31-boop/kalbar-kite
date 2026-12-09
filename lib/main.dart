@@ -3321,7 +3321,7 @@ class _WisataListPageState extends State<WisataListPage> {
   bool _photoHydrationStarted = false;
   final Set<String> favorites = <String>{};
   static const green = Color(0xFF176B37);
-  static const chipFilters = ['Semua', 'Air Terjun', 'Gunung', 'Danau', 'Hutan'];
+  static const chipFilters = ['Semua', 'Air Terjun', 'Gunung', 'Danau', 'Hutan', 'Pantai'];
   String get heading => widget.category == 'alam' ? 'Wisata Alam' : 'Wisata Budaya';
   Map<String, String> get banner => Store.tourismBanners[widget.category] ??
       <String, String>{'title': 'Jelajahi Keindahan $heading',
@@ -3388,9 +3388,12 @@ class _WisataListPageState extends State<WisataListPage> {
   Future<void> _hydrateMissingPhotos(List<Map<String, dynamic>> places) async {
     if (_photoHydrationStarted) return;
     _photoHydrationStarted = true;
-    final missing = places.where((item) =>
-      (item['imageUrl'] ?? '').toString().trim().isEmpty &&
-      (item['name'] ?? '').toString().trim().isNotEmpty).toList();
+    final missing = places.where((item) {
+      if ((item['imageUrl'] ?? '').toString().trim().isNotEmpty ||
+          (item['name'] ?? '').toString().trim().isEmpty) return false;
+      final checked = DateTime.tryParse((item['photoCheckedAt'] ?? '').toString());
+      return checked == null || DateTime.now().difference(checked) > const Duration(days: 7);
+    }).toList();
     final cache = <String, dynamic>{};
     final cacheRaw = Store.prefs?.getString('tourism_photo_cache_v1');
     if (cacheRaw != null) {
@@ -3411,8 +3414,15 @@ class _WisataListPageState extends State<WisataListPage> {
           if (response.statusCode != 200) return;
           final payload = jsonDecode(response.body);
           final photo = payload is Map ? payload['photo'] : null;
-          if (photo is! Map || (photo['imageUrl'] ?? '').toString().isEmpty) return;
-          final values = Map<String, dynamic>.from(photo);
+          if (photo is! Map || (photo['imageUrl'] ?? '').toString().isEmpty) {
+            final checkedAt = DateTime.now().toIso8601String();
+            final values = <String, dynamic>{'photoCheckedAt': checkedAt};
+            place.addAll(values);
+            cache[id] = values;
+            if (mounted) setState(() {});
+            return;
+          }
+          final values = Map<String, dynamic>.from(photo)..['photoCheckedAt'] = DateTime.now().toIso8601String();
           place.addAll(values);
           cache[id] = values;
           if (mounted) setState(() {});
@@ -3512,6 +3522,7 @@ class _WisataListPageState extends State<WisataListPage> {
               'Gunung': ['mountain', 'gunung'],
               'Danau': ['lake', 'danau'],
               'Hutan': ['forest', 'hutan'],
+              'Pantai': ['beach', 'pantai'],
             };
             final matchesFilter = filter == 'Semua' ||
                 (subtypeAliases[filter]?.contains(subtype) ?? false);
@@ -3637,7 +3648,7 @@ class _WisataListPageState extends State<WisataListPage> {
                       final index = entry.key;
                       final item = entry.value;
                       const icons = [Icons.landscape_rounded, Icons.waterfall_chart_rounded,
-                        Icons.terrain_rounded, Icons.water_rounded, Icons.forest_rounded];
+                        Icons.terrain_rounded, Icons.water_rounded, Icons.forest_rounded, Icons.beach_access_rounded];
                       final selected = filter == item;
                       return Expanded(child: InkWell(
                         onTap: () => setState(() => filter = item),
