@@ -9,12 +9,18 @@ Dokumen ini menjelaskan fitur sinkronisasi destinasi wisata menggunakan layanan 
 
 Layanan publik dapat membatasi permintaan. Jika Overpass sedang sibuk, pencarian koordinat dapat dilewati sementara, tetapi pencarian foto Wikimedia tetap dilanjutkan. Fitur ini tidak melakukan scraping Google Maps.
 
+## Jelajah wilayah di aplikasi
+
+Halaman Wisata Alam dan Wisata Budaya menyediakan filter **Semua Kalimantan Barat** dan 14 pilihan kabupaten/kota. Filter tidak bergantung pada GPS. Data seed kini berisi 40 destinasi awal dengan cakupan semua 14 wilayah administrasi; beberapa destinasi lintas wilayah dapat muncul di lebih dari satu pilihan wilayah.
+
+Foto yang belum tersedia di Firestore akan dicari saat halaman wisata dibuka melalui endpoint `GET /api/tourism-photo` pada Cloudflare Worker. Hasil yang memiliki lisensi dan kecocokan nama memadai disimpan pada cache lokal aplikasi agar tidak dicari ulang setiap kali halaman dibuka. Jika Commons tidak memiliki foto yang cocok, aplikasi tetap menampilkan placeholder, bukan foto tempat lain.
+
 ## Cara menjalankan
 
 1. Pastikan Cloudflare Worker admin Kalbar Kite sudah ter-deploy dengan konfigurasi Firebase yang sekarang digunakan.
 2. Buka dashboard admin Kalbar Kite dan login menggunakan akun admin.
 3. Buka menu **Wisata Alam & Budaya**.
-4. Jika koleksi Firestore `tourism_places` masih kosong, tekan **Impor 18 destinasi awal** terlebih dahulu.
+4. Jika koleksi Firestore `tourism_places` masih kosong, tekan **Impor 40 destinasi awal** terlebih dahulu.
 5. Tekan **Sinkronkan data & foto gratis**, lalu konfirmasi.
 6. Tunggu ringkasan hasil. Aplikasi akan menampilkan peta mini di halaman detail destinasi bila koordinat berhasil ditemukan.
 
