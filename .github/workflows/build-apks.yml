@@ -186,18 +186,23 @@ jobs:
           systemProp.https.connectionTimeout=120000
           systemProp.https.socketTimeout=120000
           PROPERTIES
-          cat > "$RUNNER_TEMP/kalbar-maven.init.gradle" <<'GRADLE'
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/kalbar-maven.init.gradle" <<'GRADLE'
           gradle.beforeProject { project ->
-              // Add repositories only to the legacy buildscript classpath.
-              // Project repositories are forbidden by Flutter's settings.gradle.kts
-              // repositoriesMode=FAIL_ON_PROJECT_REPOS.
+              // Use Google's mirror of Maven Central first to avoid transient
+              // HTTP 429 throttling from repo.maven.apache.org in hosted runners.
+              // Keep the official repositories as fallbacks.
               project.buildscript.repositories {
+                  maven {
+                      name = "GoogleMavenCentralMirror"
+                      url = uri("https://maven-central.storage-download.googleapis.com/maven2")
+                  }
                   mavenCentral()
                   google()
               }
           }
           GRADLE
-          echo "Gradle wrapper version is provided by the pinned Flutter 3.35.7 Android template."
+          echo "Installed a Gradle init script for buildscript dependency mirror fallback."
       - name: Set launcher app name
         run: |
           python3 - <<'PY'
