@@ -133,12 +133,29 @@ const List<Map<String, String>> kalbarDonorLocations = [
   {'name': 'UDD PMI Kota Singkawang', 'district': 'Kota Singkawang', 'hospital': 'PMI Kota Singkawang'},
   {'name': 'UDD PMI Kabupaten Mempawah', 'district': 'Kabupaten Mempawah'},
   {'name': 'UTD RSUD Bumi Sebalo', 'district': 'Kabupaten Bengkayang', 'hospital': 'RSUD Bengkayang'},
-  {'name': 'UTD PMI Kabupaten Sanggau', 'district': 'Kabupaten Sanggau', 'hospital': 'PMI Kabupaten Sanggau'},
+  {'name': 'UDD PMI Kabupaten Sanggau', 'district': 'Kabupaten Sanggau', 'hospital': 'PMI Kabupaten Sanggau'},
   {'name': 'Unit Pengelola Darah RSUD Sultan Muhammad Jamaludin I', 'district': 'Kabupaten Kayong Utara', 'hospital': 'RSUD Sultan Muhammad Jamaludin I'},
-  {'name': 'UTD RSUD dr. Agoesdjam', 'district': 'Kabupaten Ketapang', 'hospital': 'RSUD dr. Agoesdjam'},
+  {'name': 'UTD RSUD dr. Agoesdjam Ketapang', 'district': 'Kabupaten Ketapang', 'hospital': 'RSUD dr. Agoesdjam Ketapang'},
   {'name': 'UTDRS RSUD Tuan Besar Syarif Idrus', 'district': 'Kabupaten Kubu Raya', 'hospital': 'RSUD Tuan Besar Syarif Idrus'},
   {'name': 'UPDRS Sekadau', 'district': 'Kabupaten Sekadau', 'hospital': 'RSUD Sekadau'},
   {'name': 'Unit Pengelola Darah Sintang', 'district': 'Kabupaten Sintang'},
+];
+const List<Map<String, String>> kalbarBloodUnitDirectory = [
+  {'name':'UTD RSUD Pemangkat','district':'Kabupaten Sambas','address':'RSUD Pemangkat, Kabupaten Sambas','phone':'','kind':'UTD Rumah Sakit','source':'Kemenkes'},
+  {'name':'UTD RSUD Sambas','district':'Kabupaten Sambas','address':'RSUD Sambas, Kabupaten Sambas','phone':'','kind':'UTD Rumah Sakit','source':'Kemenkes'},
+  {'name':'UTD RSUD Teluk Keramat','district':'Kabupaten Sambas','address':'RSUD Teluk Keramat, Kabupaten Sambas','phone':'','kind':'UTD Rumah Sakit','source':'Kemenkes'},
+  {'name':'UTD RSUD Bumi Sebalo','district':'Kabupaten Bengkayang','address':'RSUD Bumi Sebalo, Bengkayang','phone':'','kind':'UTD Rumah Sakit','source':'Kemenkes'},
+  {'name':'UDD PMI Kabupaten Mempawah','district':'Kabupaten Mempawah','address':'Jl. Daeng Manabon No. 34, Mempawah','phone':'0561691221','kind':'UDD PMI','source':'PMI'},
+  {'name':'UTDRS Dr. Soedarso','district':'Kota Pontianak','address':'RSUD Dr. Soedarso, Pontianak','phone':'','kind':'UTD Rumah Sakit','source':'Kemenkes'},
+  {'name':'UDD PMI Kota Pontianak','district':'Kota Pontianak','address':'Jl. Ahmad Yani, Pontianak 78121','phone':'0561734369','kind':'UDD PMI','source':'PMI'},
+  {'name':'UTD RSUD dr. Abdul Aziz','district':'Kota Singkawang','address':'RSUD dr. Abdul Aziz, Singkawang','phone':'','kind':'UTD Rumah Sakit','source':'Kemenkes'},
+  {'name':'UDD PMI Kota Singkawang','district':'Kota Singkawang','address':'Jl. Dr. Soetomo No. 28 (RSUD dr. Abdul Aziz), Singkawang','phone':'0562631798','kind':'UDD PMI','source':'PMI'},
+  {'name':'UDD PMI Kabupaten Sanggau','district':'Kabupaten Sanggau','address':'Jl. Jend. Sudirman No. 8, Sanggau','phone':'056423179','kind':'UDD PMI','source':'PMI'},
+  {'name':'Unit Pengelola Darah RSUD Sultan Muhammad Jamaludin I','district':'Kabupaten Kayong Utara','address':'RSUD Sultan Muhammad Jamaludin I, Kayong Utara','phone':'','kind':'Unit Pengelola Darah RS','source':'Kemenkes'},
+  {'name':'UTD RSUD dr. Agoesdjam Ketapang','district':'Kabupaten Ketapang','address':'RSUD dr. Agoesdjam, Ketapang','phone':'','kind':'UTD Rumah Sakit','source':'Kemenkes'},
+  {'name':'UTDRS RSUD Tuan Besar Syarif Idrus','district':'Kabupaten Kubu Raya','address':'RSUD Tuan Besar Syarif Idrus, Kubu Raya','phone':'','kind':'UTD Rumah Sakit','source':'Kemenkes'},
+  {'name':'UPDRS Sekadau','district':'Kabupaten Sekadau','address':'RSUD Sekadau, Kabupaten Sekadau','phone':'','kind':'Unit Pengelola Darah RS','source':'Kemenkes'},
+  {'name':'Unit Pengelola Darah Sintang','district':'Kabupaten Sintang','address':'Unit Pengelola Darah, Sintang','phone':'','kind':'Unit Pengelola Darah','source':'Kemenkes'},
 ];
 const List<String> kalbarTribes = ['Melayu', 'Dayak', 'Tionghoa'];
 
@@ -1874,12 +1891,12 @@ class App extends StatelessWidget {
       titleLarge: baseTextTheme.titleLarge?.copyWith(fontFamily: displayFont, fontWeight: FontWeight.w800),
       titleMedium: baseTextTheme.titleMedium?.copyWith(fontFamily: roundedFont, fontWeight: FontWeight.w800),
       titleSmall: baseTextTheme.titleSmall?.copyWith(fontFamily: roundedFont, fontWeight: FontWeight.w800),
-      bodyLarge: baseTextTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
-      bodyMedium: baseTextTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w400),
-      bodySmall: baseTextTheme.bodySmall?.copyWith(fontWeight: FontWeight.w400),
-      labelLarge: baseTextTheme.labelLarge?.copyWith(fontFamily: roundedFont, fontWeight: FontWeight.w600),
-      labelMedium: baseTextTheme.labelMedium?.copyWith(fontFamily: roundedFont, fontWeight: FontWeight.w500),
-      labelSmall: baseTextTheme.labelSmall?.copyWith(fontFamily: roundedFont, fontWeight: FontWeight.w500),
+      bodyLarge: baseTextTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+      bodyMedium: baseTextTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
+      bodySmall: baseTextTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500),
+      labelLarge: baseTextTheme.labelLarge?.copyWith(fontFamily: roundedFont, fontWeight: FontWeight.w700),
+      labelMedium: baseTextTheme.labelMedium?.copyWith(fontFamily: roundedFont, fontWeight: FontWeight.w600),
+      labelSmall: baseTextTheme.labelSmall?.copyWith(fontFamily: roundedFont, fontWeight: FontWeight.w600),
     );
     final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: brightness,
       primary: accent, onPrimary: dark ? const Color(0xFF171717) : Colors.white,
@@ -2049,7 +2066,7 @@ class Brand extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Image.asset(
-          'assets/images/kalbar_kite_header_logo.webp',
+          'assets/images/kalbar_kite_header_logo.png',
           width: 148,
           height: 48,
           fit: BoxFit.contain,
@@ -7863,6 +7880,89 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
     }
   }
 
+  Future<void> _openBloodUnitDirectory() async {
+    final rows = kalbarBloodUnitDirectory;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.of(sheetContext).size.height * .82,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('UTD, UDD PMI & Unit Pengelola Darah',
+                    style: GoogleFonts.fredoka(fontSize: 20, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  Text('15 unit tercatat pada direktori Kemenkes. Alamat dan nomor telepon ditampilkan jika tersedia pada direktori resmi PMI.',
+                    style: GoogleFonts.manrope(fontSize: 11.5, height: 1.35,
+                      color: Theme.of(sheetContext).colorScheme.onSurfaceVariant)),
+                  const SizedBox(height: 6),
+                  TextButton.icon(
+                    onPressed: () => launchUrl(Uri.parse('https://keslan.kemkes.go.id/upd'), mode: LaunchMode.externalApplication),
+                    icon: const Icon(Icons.verified_outlined, size: 17),
+                    label: const Text('Direktori UTD Kemenkes'),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => launchUrl(Uri.parse('https://ayodonor.pmi.or.id/kontakpmi.php'), mode: LaunchMode.externalApplication),
+                    icon: const Icon(Icons.contact_phone_outlined, size: 17),
+                    label: const Text('Kontak UDD PMI'),
+                  ),
+                ]),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(12, 6, 12, 18),
+                  itemCount: rows.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (ctx, index) {
+                    final row = rows[index];
+                    final phone = row['phone'] ?? '';
+                    return ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      leading: CircleAvatar(
+                        backgroundColor: const Color(0xFFFFE8ED),
+                        child: Icon(row['kind'] == 'UDD PMI' ? Icons.volunteer_activism_rounded : Icons.local_hospital_rounded,
+                          color: const Color(0xFFB91F3C), size: 20),
+                      ),
+                      title: Text(row['name']!, style: GoogleFonts.manrope(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                      subtitle: Text('${row['district']} • ${row['address']}\nSumber: ${row['source']}',
+                        style: GoogleFonts.manrope(fontSize: 11, height: 1.35)),
+                      isThreeLine: true,
+                      trailing: PopupMenuButton<String>(
+                        tooltip: 'Aksi',
+                        onSelected: (value) async {
+                          if (value == 'map') {
+                            await _openMap(row['name']!, row['district']!);
+                          } else if (value == 'phone' && phone.isNotEmpty) {
+                            await launchUrl(Uri(scheme: 'tel', path: phone), mode: LaunchMode.externalApplication);
+                          } else if (value == 'phone' && mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Nomor telepon belum dicantumkan pada sumber resmi yang diperiksa.')),
+                            );
+                          }
+                        },
+                        itemBuilder: (_) => [
+                          const PopupMenuItem(value: 'map', child: Text('Lihat peta')),
+                          PopupMenuItem(value: 'phone', child: Text(phone.isEmpty ? 'Telepon tidak tersedia' : 'Telepon')),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _openDonorChat(Map<String, String> item) async {
     final myUid = _auth.currentUser?.uid ?? '';
     if (myUid.isEmpty) {
@@ -8268,6 +8368,37 @@ class _DonorPageState extends State<DonorPage> with SingleTickerProviderStateMix
                   ])),
                   Icon(Icons.chevron_right_rounded,color:theme.colorScheme.onSurfaceVariant,size:24),
                 ])))),
+          const SizedBox(height:12),
+          Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              onTap: _openBloodUnitDirectory,
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                decoration: BoxDecoration(
+                  color: dark ? const Color(0xFF2B2026) : const Color(0xFFFFF4F5),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE9B9C2)),
+                ),
+                child: Row(children: [
+                  const Icon(Icons.local_hospital_rounded, color: Color(0xFFB91F3C), size: 25),
+                  const SizedBox(width: 11),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Cari UTD & PMI Kalbar',
+                      style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w800,
+                        color: theme.colorScheme.onSurface)),
+                    const SizedBox(height: 2),
+                    Text('15 unit terdata • alamat dan kontak resmi yang tersedia',
+                      style: GoogleFonts.manrope(fontSize: 10.5, fontWeight: FontWeight.w600,
+                        color: theme.colorScheme.onSurfaceVariant)),
+                  ])),
+                  const Icon(Icons.chevron_right_rounded, color: Color(0xFFB91F3C)),
+                ]),
+              ),
+            ),
+          ),
           const SizedBox(height:14),
           IntrinsicHeight(child:Row(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
             _actionTile(donor:true,title:'Menjadi Pendonor',subtitle:'Daftarkan diri dan bantu selamatkan nyawa',onTap:()=>_openForm(false)),
