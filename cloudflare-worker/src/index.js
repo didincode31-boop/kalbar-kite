@@ -197,7 +197,17 @@ async function tourismCommonsPhoto(place){
 }
 async function handleTourismSync(project,access,actor){
   let rows=await query(project,access,"tourism_places",null,null,5000);
-  if(!rows.length){await commitDocs(project,access,"tourism_places",TOURISM_SEED.map(item=>({id:item.id,data:item})));rows=TOURISM_SEED.map(item=>({id:item.id,data:item}));}
+  if(!rows.length){
+    await commitDocs(project,access,"tourism_places",TOURISM_SEED.map(item=>({id:item.id,data:item})));
+    rows=TOURISM_SEED.map(item=>({id:item.id,data:item}));
+  }else{
+    const known=new Set(rows.map(row=>tourismNormalize(row.data.name)));
+    const missing=TOURISM_SEED.filter(item=>!known.has(tourismNormalize(item.name)));
+    if(missing.length){
+      await commitDocs(project,access,"tourism_places",missing.map(item=>({id:item.id,data:item})));
+      rows=[...rows,...missing.map(item=>({id:item.id,data:item}))];
+    }
+  }
   const names=rows.map(row=>String(row.data.name||"").trim()).filter(Boolean);
   if(!names.length)throw Object.assign(Error("Belum ada nama destinasi untuk disinkronkan."),{status:400});
   const pattern=names.map(name=>name.replace(/[^a-zA-Z0-9 ]/g," ").replace(/\s+/g," ").trim()).filter(Boolean).join("|");
