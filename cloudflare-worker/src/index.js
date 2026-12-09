@@ -180,7 +180,7 @@ async function tourismCommonsPhoto(place){
     const descriptionKey=tourismNormalize(description);
     const exactTitle=titleKey.includes(nameKey);
     const exactDescription=descriptionKey.includes(nameKey);
-    const score=exactTitle?1:(exactDescription?.9:tourismScore(page.title,name));
+    const score=exactTitle ? 1 : (exactDescription ? 0.9 : tourismScore(page.title,name));
     return{page,info,meta,license,artist,description,score};
   }).filter(x=>x.info.thumburl&&x.info.descriptionurl&&x.license&&x.score>=.72&&/^https:\/\//.test(x.info.thumburl))
     .sort((a,b)=>b.score-a.score);
