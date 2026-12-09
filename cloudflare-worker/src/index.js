@@ -148,7 +148,54 @@ async function sendFcmNotification(project,sa,rows,title,body,imageUrl=""){
 }
 
 function json(data,status=200){return new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"strict-origin-when-cross-origin","x-frame-options":"DENY","permissions-policy":"camera=(), microphone=(), geolocation=()","cross-origin-resource-policy":"same-origin","strict-transport-security":"max-age=31536000; includeSubDomains"}})}
+
+function tourismNormalize(value){return String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()}
+function tourismScore(a,b){const aa=tourismNormalize(a),bb=tourismNormalize(b);if(!aa||!bb)return 0;if(aa===bb)return 1;if(aa.includes(bb)||bb.includes(aa))return .92;const x=new Set(aa.split(" ")),y=new Set(bb.split(" ")),intersection=[...x].filter(t=>y.has(t)).length;return intersection/Math.max(x.size,y.size)}
+function tourismPlain(value){return String(value||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&#039;/g,"'").replace(/&quot;/g,'"').replace(/&#160;/g," ").replace(/\\s+/g," ").trim().slice(0,500)}
+async function tourismCommonsPhoto(place){
+  const location=String(place.location||"Kalimantan Barat").split(",")[0];
+  const search='filetype:bitmap "'+String(place.name||"").replace(/["\\]/g," ")+'" "'+location.replace(/["\\]/g," ")+'"';
+  const params=new URLSearchParams({action:"query",generator:"search",gsrsearch:search,gsrnamespace:"6",gsrlimit:"5",prop:"imageinfo",iiprop:"url|extmetadata",iiurlwidth:"1000",format:"json",formatversion:"2"});
+  const response=await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString(),{headers:{"Api-User-Agent":"KalbarKite/1.0 (https://github.com/didincode31-boop/kalbar-kite)"}});
+  if(!response.ok)throw Error("Wikimedia Commons HTTP "+response.status);
+  const payload=await response.json(),pages=payload.query?.pages||[];
+  const ranked=pages.map(page=>{const info=page.imageinfo?.[0]||{},meta=info.extmetadata||{},license=tourismPlain(meta.LicenseShortName?.value),artist=tourismPlain(meta.Artist?.value),score=tourismScore(page.title,place.name);return{page,info,meta,license,artist,score}}).filter(x=>x.info.thumburl&&x.license&&x.score>=.45).sort((a,b)=>b.score-a.score);
+  const best=ranked[0];if(!best)return null;
+  return{imageUrl:best.info.thumburl,imageSource:"Wikimedia Commons",imageTitle:best.page.title||"",imageLicense:best.license,imageLicenseUrl:String(best.meta.LicenseUrl?.value||""),imageAttribution:best.artist||"Kontributor Wikimedia Commons",imagePageUrl:String(best.info.descriptionurl||""),imageSourceUpdatedAt:new Date().toISOString()};
+}
+async function handleTourismSync(project,access,actor){
+  let rows=await query(project,access,"tourism_places",null,null,5000);
+  if(!rows.length){await commitDocs(project,access,"tourism_places",TOURISM_SEED.map(item=>({id:item.id,data:item})));rows=TOURISM_SEED.map(item=>({id:item.id,data:item}));}
+  const names=rows.map(row=>String(row.data.name||"").trim()).filter(Boolean);
+  if(!names.length)throw Object.assign(Error("Belum ada nama destinasi untuk disinkronkan."),{status:400});
+  const pattern=names.map(name=>name.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\async function handleApi(request,env){")).join("|");
+  const overpassQuery='[out:json][timeout:25];(nwr["name"~"^('+pattern+')$",i](-3.5,107.5,2.5,111.5););out center tags;';
+  const osmResponse=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded","user-agent":"KalbarKite/1.0 (https://github.com/didincode31-boop/kalbar-kite)"},body:"data="+encodeURIComponent(overpassQuery)});
+  if(!osmResponse.ok)throw Object.assign(Error("OpenStreetMap Overpass sedang membatasi permintaan (HTTP "+osmResponse.status+"). Coba lagi beberapa menit."),{status:503});
+  const osmPayload=await osmResponse.json(),osmElements=osmPayload.elements||[];
+  let coordinatesUpdated=0,photosAdded=0,photosSkipped=0;
+  const updated=[];
+  for(const row of rows){
+    const data={...row.data},name=String(data.name||"");
+    let best=null,bestScore=0;
+    for(const element of osmElements){const tags=element.tags||{},candidateNames=[tags.name,tags["name:id"],tags["name:en"],tags.alt_name].filter(Boolean);for(const candidate of candidateNames){const score=tourismScore(name,candidate);if(score>bestScore){bestScore=score;best=element}}}
+    if(best&&bestScore>=.72){
+      const lat=Number(best.lat??best.center?.lat),lon=Number(best.lon??best.center?.lon);
+      if(Number.isFinite(lat)&&Number.isFinite(lon)){data.latitude=lat;data.longitude=lon;data.locationSource="OpenStreetMap";data.osmId=best.id;data.osmType=best.type;data.osmUrl="https://www.openstreetmap.org/"+best.type+"/"+best.id;coordinatesUpdated++;}
+    }
+    const existingImage=String(data.imageUrl||"").trim(),isCommons=String(data.imageSource||"")==="Wikimedia Commons";
+    if(!existingImage||isCommons){
+      try{const photo=await tourismCommonsPhoto(data);if(photo){Object.assign(data,photo);photosAdded++}else photosSkipped++}catch(error){photosSkipped++;console.warn("Commons photo lookup failed for "+name,error.message)}
+    }else photosSkipped++;
+    data.lastAutoSyncedAt=new Date().toISOString();
+    updated.push({id:row.id,data});
+  }
+  const written=await commitDocs(project,access,"tourism_places",updated);
+  return{ok:true,total:rows.length,coordinatesUpdated,photosAdded,photosSkipped,firestoreUpdated:written,osmCandidates:osmElements.length,message:"Data lokasi dari OpenStreetMap dan kandidat foto berlisensi dari Wikimedia Commons telah diproses. Foto manual tidak ditimpa."};
+}
+
 async function handleApi(request,env){const requestUrl=new URL(request.url),origin=request.headers.get("origin"),fetchSite=request.headers.get("sec-fetch-site"),allowedMethods=new Set(["GET","POST","PATCH","DELETE"]);if(!allowedMethods.has(request.method))throw Object.assign(Error("Metode tidak diizinkan."),{status:405});if(origin&&origin!==requestUrl.origin)throw Object.assign(Error("Permintaan lintas-origin ditolak."),{status:403});if(fetchSite==="cross-site")throw Object.assign(Error("Permintaan lintas-situs ditolak."),{status:403});const contentLength=Number(request.headers.get("content-length")||0);if(contentLength>1048576)throw Object.assign(Error("Ukuran permintaan melebihi batas 1 MB."),{status:413});const project=env.FIREBASE_PROJECT_ID,sa=JSON.parse(env.FIREBASE_SERVICE_ACCOUNT||"{}");if(!project||sa.project_id!==project)throw Object.assign(Error("Konfigurasi Worker belum lengkap. Periksa FIREBASE_PROJECT_ID dan FIREBASE_SERVICE_ACCOUNT."),{status:503});const access=await getAccessToken(sa),url=new URL(request.url),path=url.pathname.replace(/^\/api\/?/,""),method=request.method;if(path==="social-notification"&&method==="POST")return await handleSocialNotification(request,env,project,access);const actor=await verifyAdmin(request,env,project,access);
+if(path==="tourism-sync"&&method==="POST"){const result=await handleTourismSync(project,access,actor);await audit(project,access,actor,"sync_tourism_places","tourism_places",result);return json(result)}
 if(path==="me"&&method==="GET")return json({uid:actor.uid,email:actor.email,profile:actor.profile,isOwner:actor.uid===String(env.KALBAR_OWNER_UID||"")});
 if(path==="send-notification"&&method==="POST"){
   const body=await request.json(),title=String(body.title||"").trim(),messageBody=String(body.body||"").trim(),imageUrl=String(body.imageUrl||"").trim();
