@@ -3683,6 +3683,18 @@ class WisataDetailPage extends StatelessWidget {
               color: const Color(0xFFE4EFE4),
               child: const Icon(Icons.landscape_rounded, color: Color(0xFF176B37), size: 58)))),
         const SizedBox(height: 14),
+        if ((place['imageSource'] ?? '').toString() == 'Wikimedia Commons') ...[
+          const SizedBox(height: 6),
+          Text(
+            'Foto: ${place['imageAttribution'] ?? 'Kontributor Wikimedia Commons'} · Lisensi: ${place['imageLicense'] ?? 'lihat sumber'}',
+            style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
+          if ((place['imagePageUrl'] ?? '').toString().startsWith('https://'))
+            Align(alignment: Alignment.centerLeft, child: TextButton(
+              onPressed: () => launchUrl(Uri.parse(place['imagePageUrl'].toString()), mode: LaunchMode.externalApplication),
+              child: const Text('Lihat sumber dan lisensi foto'),
+            )),
+        ],
         Text(name, style: GoogleFonts.fredoka(fontSize: 25, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         Text(location, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
@@ -3731,6 +3743,10 @@ class WisataDetailPage extends StatelessWidget {
           Padding(padding: const EdgeInsets.only(top: 12),
             child: Text('Sumber data: ${place['sourceName']}',
               style: const TextStyle(fontSize: 11, color: Colors.grey))),
+        if ((place['locationSource'] ?? '').toString() == 'OpenStreetMap')
+          Padding(padding: const EdgeInsets.only(top: 6),
+            child: Text('Koordinat peta: © OpenStreetMap contributors',
+              style: const TextStyle(fontSize: 10, color: Colors.grey))),
       ]),
     );
   }
