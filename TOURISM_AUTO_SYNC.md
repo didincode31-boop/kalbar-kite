@@ -5,9 +5,9 @@ Dokumen ini menjelaskan fitur sinkronisasi destinasi wisata menggunakan layanan 
 ## Sumber data
 
 - **OpenStreetMap (Overpass API):** mencari objek bernama di wilayah Kalimantan Barat dan mengambil koordinat. Data peta diberi atribusi © OpenStreetMap contributors.
-- **Wikimedia Commons:** mencari kandidat foto berdasarkan nama destinasi dan lokasi. Foto hanya dipakai bila metadata lisensinya tersedia. Halaman sumber, nama kontributor, dan lisensi disimpan untuk ditampilkan pada halaman detail.
+- **Wikimedia Commons:** mencari kandidat foto berdasarkan nama destinasi dan lokasi dengan beberapa variasi kueri. Kandidat harus memiliki halaman sumber, URL gambar HTTPS, dan metadata lisensi. Pencocokan nama diperiksa dari judul maupun deskripsi foto; foto yang tidak cukup cocok tidak dipasang. Halaman sumber, nama kontributor, deskripsi, dan lisensi disimpan untuk ditampilkan pada halaman detail.
 
-Layanan publik dapat membatasi permintaan. Jika Overpass sedang sibuk, tunggu beberapa menit lalu ulangi. Fitur ini tidak melakukan scraping Google Maps.
+Layanan publik dapat membatasi permintaan. Jika Overpass sedang sibuk, pencarian koordinat dapat dilewati sementara, tetapi pencarian foto Wikimedia tetap dilanjutkan. Fitur ini tidak melakukan scraping Google Maps.
 
 ## Cara menjalankan
 
@@ -18,7 +18,7 @@ Layanan publik dapat membatasi permintaan. Jika Overpass sedang sibuk, tunggu be
 5. Tekan **Sinkronkan data & foto gratis**, lalu konfirmasi.
 6. Tunggu ringkasan hasil. Aplikasi akan menampilkan peta mini di halaman detail destinasi bila koordinat berhasil ditemukan.
 
-Sinkronisasi memperbarui dokumen yang sudah ada. Foto yang diunggah manual tidak ditimpa. Foto dari Wikimedia Commons boleh diperbarui saat sinkronisasi berikutnya agar sumber dan lisensinya tetap tercatat. Destinasi tanpa hasil foto yang cocok akan tetap tanpa foto, bukan diberi gambar acak.
+Sinkronisasi memperbarui dokumen yang sudah ada. Foto yang diunggah manual tidak ditimpa. Foto dari Wikimedia Commons boleh diperbarui saat sinkronisasi berikutnya agar sumber dan lisensinya tetap tercatat. Destinasi tanpa hasil foto yang cocok akan tetap tanpa foto, bukan diberi gambar acak. Label sumber lama `Wonderful Indonesia` pada data seed yang tidak memiliki rujukan tersebut akan diganti menjadi `Data awal Kalbar Kite · perlu verifikasi` ketika sinkronisasi dijalankan.
 
 ## Mengubah destinasi sendiri
 
