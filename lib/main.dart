@@ -6884,6 +6884,10 @@ class RandomPage extends StatelessWidget {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const PantunPage()));
       return;
     }
+    if (action == 'kalapar') {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const KalaparPage()));
+      return;
+    }
     if (action == 'url') {
       final uri = Uri.tryParse(item['target'] ?? '');
       if (uri != null && uri.scheme == 'https' && uri.host.isNotEmpty) {
@@ -6908,10 +6912,66 @@ class RandomPage extends StatelessWidget {
           ]
         : Store.randomCards.take(8).toList();
     return BackPage(
-      title: 'Lainnya',
+      title: 'Layanan Publik',
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
         children: [
+          Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(24),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KalaparPage())),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(18, 18, 16, 18),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft, end: Alignment.bottomRight,
+                    colors: [Color(0xFF116B43), Color(0xFF0B3E2D)],
+                  ),
+                ),
+                child: Row(children: [
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: .15),
+                        borderRadius: BorderRadius.circular(30)),
+                      child: Text('LAYANAN KULINER KALBAR',
+                        style: GoogleFonts.manrope(fontSize: 9, fontWeight: FontWeight.w900,
+                          letterSpacing: 1.1, color: Colors.white)),
+                    ),
+                    const SizedBox(height: 10),
+                    Text('KALAPAR', style: GoogleFonts.fredoka(fontSize: 29,
+                      fontWeight: FontWeight.w800, color: Colors.white, height: 1)),
+                    const SizedBox(height: 4),
+                    Text('Lapar? Kite Antar!',
+                      style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w800,
+                        color: const Color(0xFFFFD18A))),
+                    const SizedBox(height: 7),
+                    Text('Pesan makanan lokal dari warung dan UMKM Kalimantan Barat.',
+                      style: GoogleFonts.manrope(fontSize: 11, height: 1.4,
+                        color: Colors.white.withValues(alpha: .88))),
+                    const SizedBox(height: 12),
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text('Jelajahi makanan', style: GoogleFonts.manrope(
+                        fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white)),
+                      const SizedBox(width: 5),
+                      const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 15),
+                    ]),
+                  ])),
+                  const SizedBox(width: 8),
+                  Container(width: 82, height: 82,
+                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12),
+                      borderRadius: BorderRadius.circular(25)),
+                    child: const Icon(Icons.ramen_dining_rounded, color: Color(0xFFFFD18A), size: 49)),
+                ]),
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text('Layanan lainnya', style: GoogleFonts.fredoka(fontSize: 19,
+            fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
+          const SizedBox(height: 10),
           GridView.count(
             crossAxisCount: 2,
             crossAxisSpacing: 12,
@@ -6941,6 +7001,489 @@ class RandomPage extends StatelessWidget {
       ),
     );
   }
+}
+
+class KalaparPage extends StatefulWidget {
+  const KalaparPage({super.key});
+  @override
+  State<KalaparPage> createState() => _KalaparPageState();
+}
+
+class _KalaparPageState extends State<KalaparPage> {
+  final TextEditingController _search = TextEditingController();
+  final List<Map<String, dynamic>> _cart = [];
+  String _category = 'Semua';
+  late Future<List<Map<String, dynamic>>> _storesFuture;
+  static const _green = Color(0xFF137447);
+  static const _orange = Color(0xFFFF9D2E);
+  static const _categories = [
+    'Semua', 'Nasi & Lauk', 'Ayam & Bebek', 'Seafood', 'Bakso & Mi',
+    'Minuman', 'Kopi', 'Dessert', 'Jajanan Lokal', 'Khas Kalbar',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _storesFuture = _loadStores();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<List<Map<String, dynamic>>> _loadStores() async {
+    final snapshot = await FirebaseFirestore.instance
+        .collection('kalapar_merchants')
+        .where('status', isEqualTo: 'approved')
+        .get()
+        .timeout(const Duration(seconds: 15));
+    return snapshot.docs.map((doc) {
+      final data = Map<String, dynamic>.from(doc.data());
+      data['_id'] = doc.id;
+      data['_ref'] = doc.reference;
+      return data;
+    }).where((data) => data['isActive'] != false).toList()
+      ..sort((a, b) {
+        final aOpen = a['isOpen'] == true ? 1 : 0;
+        final bOpen = b['isOpen'] == true ? 1 : 0;
+        return bOpen.compareTo(aOpen);
+      });
+  }
+
+  String _storeName(Map<String, dynamic> store) =>
+      (store['storeName'] ?? store['shopName'] ?? store['name'] ?? 'Warung Kalbar').toString();
+
+  String _storeDistrict(Map<String, dynamic> store) =>
+      (store['district'] ?? store['city'] ?? store['regency'] ?? '').toString();
+
+  String _storeImage(Map<String, dynamic> store) =>
+      _normalizeImageUrl((store['coverImageUrl'] ?? store['photoUrl'] ?? store['logoUrl'] ?? '').toString());
+
+  bool _matchesCategory(Map<String, dynamic> store) {
+    if (_category == 'Semua') return true;
+    final categories = store['categories'] is List
+        ? (store['categories'] as List).map((e) => e.toString().toLowerCase()).toList()
+        : <String>[(store['category'] ?? '').toString().toLowerCase()];
+    final needle = _category.toLowerCase();
+    return categories.any((value) => value.contains(needle) ||
+        (needle == 'khas kalbar' && (value.contains('kalbar') || value.contains('lokal'))));
+  }
+
+  List<Map<String, dynamic>> _filtered(List<Map<String, dynamic>> stores) {
+    final q = _search.text.trim().toLowerCase();
+    return stores.where((store) {
+      final searchable = [
+        _storeName(store), _storeDistrict(store), store['address'] ?? '',
+        store['description'] ?? '', store['category'] ?? '',
+        if (store['categories'] is List) ...(store['categories'] as List),
+      ].join(' ').toLowerCase();
+      return searchable.contains(q) && _matchesCategory(store);
+    }).toList();
+  }
+
+  void _addToCart(Map<String, dynamic> store, Map<String, dynamic> product) {
+    final merchantId = store['_id'].toString();
+    if (_cart.isNotEmpty && _cart.first['merchantId'] != merchantId) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Keranjang hanya untuk satu toko. Selesaikan atau kosongkan keranjang sebelumnya.'),
+      ));
+      return;
+    }
+    final id = (product['id'] ?? product['productId'] ?? product['name'] ?? '').toString();
+    final index = _cart.indexWhere((item) => item['productId'] == id);
+    setState(() {
+      if (index >= 0) {
+        _cart[index]['quantity'] = (_cart[index]['quantity'] as int) + 1;
+      } else {
+        _cart.add({
+          'productId': id,
+          'name': (product['name'] ?? product['title'] ?? 'Menu').toString(),
+          'price': (product['price'] is num ? product['price'] as num : 0).toDouble(),
+          'imageUrl': _normalizeImageUrl((product['imageUrl'] ?? product['photoUrl'] ?? '').toString()),
+          'merchantId': merchantId,
+          'storeName': _storeName(store),
+          'quantity': 1,
+        });
+      }
+    });
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text('${product['name'] ?? 'Menu'} ditambahkan ke keranjang.'),
+      duration: const Duration(seconds: 1),
+    ));
+  }
+
+  double get _subtotal => _cart.fold<double>(0,
+      (sum, item) => sum + (item['price'] as num).toDouble() * (item['quantity'] as int));
+
+  Future<void> _openMenu(Map<String, dynamic> store) async {
+    final ref = store['_ref'] as DocumentReference<Map<String, dynamic>>;
+    await showModalBottomSheet<void>(
+      context: context, isScrollControlled: true, showDragHandle: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      builder: (sheetContext) => SizedBox(
+        height: MediaQuery.of(sheetContext).size.height * .82,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(_storeName(store), style: GoogleFonts.fredoka(fontSize: 23,
+                fontWeight: FontWeight.w800, color: Theme.of(sheetContext).colorScheme.onSurface)),
+              const SizedBox(height: 3),
+              Text('${_storeDistrict(store)} • ${store['address'] ?? 'Alamat belum diisi'}',
+                style: GoogleFonts.manrope(fontSize: 11, color: Theme.of(sheetContext).colorScheme.onSurfaceVariant)),
+              const SizedBox(height: 8),
+              Row(children: [
+                const Icon(Icons.access_time_rounded, size: 15, color: _green),
+                const SizedBox(width: 5),
+                Text((store['deliveryEstimate'] ?? 'Estimasi menyusul').toString(),
+                  style: GoogleFonts.manrope(fontSize: 11, fontWeight: FontWeight.w700)),
+                const SizedBox(width: 12),
+                const Icon(Icons.storefront_rounded, size: 15, color: _green),
+                const SizedBox(width: 5),
+                Text(store['isOpen'] == true ? 'Buka' : 'Tutup',
+                  style: GoogleFonts.manrope(fontSize: 11, fontWeight: FontWeight.w800,
+                    color: store['isOpen'] == true ? _green : Colors.redAccent)),
+              ]),
+            ]),
+          ),
+          const Divider(height: 1),
+          Expanded(child: FutureBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            future: ref.collection('products').get(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return const Center(child: Text('Menu gagal dimuat. Coba lagi nanti.'));
+              }
+              final products = (snapshot.data?.docs ?? []).where((doc) {
+                final data = doc.data();
+                return data['isAvailable'] != false && data['isActive'] != false;
+              }).toList();
+              if (products.isEmpty) {
+                return const Center(child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text('Menu belum tersedia dari toko ini.', textAlign: TextAlign.center),
+                ));
+              }
+              return ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 22),
+                itemCount: products.length,
+                separatorBuilder: (_, __) => const Divider(height: 1),
+                itemBuilder: (context, index) {
+                  final doc = products[index];
+                  final item = doc.data()..['id'] = doc.id;
+                  final image = _normalizeImageUrl((item['imageUrl'] ?? item['photoUrl'] ?? '').toString());
+                  final price = item['price'] is num ? (item['price'] as num).toDouble() : 0.0;
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 9),
+                    child: Row(children: [
+                      ClipRRect(borderRadius: BorderRadius.circular(13), child: SizedBox(
+                        width: 82, height: 82,
+                        child: image.isEmpty
+                          ? Container(color: const Color(0xFFEAF4EC), child: const Icon(Icons.fastfood_rounded, color: _green, size: 32))
+                          : CachedNetworkImage(imageUrl: image, fit: BoxFit.cover,
+                              errorWidget: (_, __, ___) => Container(color: const Color(0xFFEAF4EC),
+                                child: const Icon(Icons.fastfood_rounded, color: _green, size: 32))),
+                      )),
+                      const SizedBox(width: 12),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text((item['name'] ?? item['title'] ?? 'Menu').toString(),
+                          maxLines: 2, overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w800)),
+                        if ((item['description'] ?? '').toString().isNotEmpty) ...[
+                          const SizedBox(height: 3),
+                          Text(item['description'].toString(), maxLines: 2, overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.manrope(fontSize: 10.5, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                        ],
+                        const SizedBox(height: 5),
+                        Text('Rp ${price.toStringAsFixed(0)}',
+                          style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w900, color: _green)),
+                      ])),
+                      IconButton.filled(
+                        onPressed: store['isOpen'] == true ? () => _addToCart(store, item) : null,
+                        style: IconButton.styleFrom(backgroundColor: _green, foregroundColor: Colors.white),
+                        icon: const Icon(Icons.add_rounded),
+                      ),
+                    ]),
+                  );
+                },
+              );
+            },
+          )),
+        ]),
+      ),
+    );
+  }
+
+  void _openCart() {
+    showModalBottomSheet<void>(
+      context: context, isScrollControlled: true, showDragHandle: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('Keranjang • ${_cart.first['storeName']}',
+                style: GoogleFonts.fredoka(fontSize: 21, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 12),
+              ..._cart.map((item) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                child: Row(children: [
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(item['name'].toString(), style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w800)),
+                    Text('Rp ${(item['price'] as num).toStringAsFixed(0)}',
+                      style: GoogleFonts.manrope(fontSize: 11, color: _green, fontWeight: FontWeight.w700)),
+                  ])),
+                  IconButton(onPressed: () {
+                    setState(() {
+                      final index = _cart.indexOf(item);
+                      final quantity = item['quantity'] as int;
+                      if (quantity > 1) item['quantity'] = quantity - 1;
+                      else _cart.removeAt(index);
+                    });
+                    setSheetState(() {});
+                    if (_cart.isEmpty && Navigator.canPop(sheetContext)) Navigator.pop(sheetContext);
+                  }, icon: const Icon(Icons.remove_circle_outline_rounded)),
+                  Text(item['quantity'].toString(), style: GoogleFonts.manrope(fontWeight: FontWeight.w900)),
+                  IconButton(onPressed: () {
+                    setState(() => item['quantity'] = (item['quantity'] as int) + 1);
+                    setSheetState(() {});
+                  }, icon: const Icon(Icons.add_circle_outline_rounded)),
+                ]),
+              )),
+              const Divider(height: 18),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                Text('Subtotal', style: GoogleFonts.manrope(fontSize: 13, fontWeight: FontWeight.w700)),
+                Text('Rp ${_subtotal.toStringAsFixed(0)}',
+                  style: GoogleFonts.manrope(fontSize: 17, fontWeight: FontWeight.w900, color: _green)),
+              ]),
+              const SizedBox(height: 7),
+              Row(children: [
+                const Icon(Icons.payments_outlined, color: _green, size: 18),
+                const SizedBox(width: 7),
+                Text('Metode pembayaran versi pertama: COD',
+                  style: GoogleFonts.manrope(fontSize: 11, fontWeight: FontWeight.w800)),
+              ]),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: null,
+                style: FilledButton.styleFrom(backgroundColor: _green, foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(48)),
+                child: const Text('Checkout belum diaktifkan'),
+              ),
+              const SizedBox(height: 6),
+              Text('Pemesanan baru akan diaktifkan setelah backend pesanan, validasi ongkir, dan akun merchant/kurir siap. Keranjang ini belum mengirim transaksi.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.manrope(fontSize: 10, height: 1.4,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      backgroundColor: theme.colorScheme.surface,
+      appBar: AppBar(
+        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('KALAPAR', style: GoogleFonts.fredoka(fontSize: 22, fontWeight: FontWeight.w800)),
+          Text('Lapar? Kite Antar!', style: GoogleFonts.manrope(fontSize: 10, fontWeight: FontWeight.w700)),
+        ]),
+        actions: [
+          IconButton(
+            onPressed: _cart.isEmpty ? null : _openCart,
+            icon: Badge(
+              isLabelVisible: _cart.isNotEmpty,
+              label: Text(_cart.fold<int>(0, (sum, item) => sum + (item['quantity'] as int)).toString()),
+              child: const Icon(Icons.shopping_bag_outlined),
+            ),
+            tooltip: 'Keranjang',
+          ),
+          const SizedBox(width: 6),
+        ],
+      ),
+      body: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _storesFuture,
+        builder: (context, snapshot) {
+          final stores = _filtered(snapshot.data ?? []);
+          return RefreshIndicator(
+            onRefresh: () async {
+              setState(() => _storesFuture = _loadStores());
+              await _storesFuture;
+            },
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+                      colors: [Color(0xFF146C43), Color(0xFF0C3F2E)]),
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  child: Row(children: [
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Rasa lokal,\nantar sampai rumah.',
+                        style: GoogleFonts.fredoka(fontSize: 23, height: 1.05,
+                          fontWeight: FontWeight.w800, color: Colors.white)),
+                      const SizedBox(height: 7),
+                      Text('Temukan kuliner dan UMKM makanan Kalimantan Barat.',
+                        style: GoogleFonts.manrope(fontSize: 11, height: 1.4, color: Colors.white.withValues(alpha: .9))),
+                    ])),
+                    const Icon(Icons.delivery_dining_rounded, size: 66, color: Color(0xFFFFC46A)),
+                  ]),
+                ),
+                const SizedBox(height: 15),
+                TextField(
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: 'Cari makanan atau nama toko...',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    filled: true, fillColor: theme.colorScheme.surfaceContainerHighest,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                  ),
+                ),
+                const SizedBox(height: 13),
+                SizedBox(height: 38, child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _categories.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 7),
+                  itemBuilder: (context, index) {
+                    final value = _categories[index], selected = value == _category;
+                    return ChoiceChip(
+                      label: Text(value, style: GoogleFonts.manrope(fontSize: 11, fontWeight: FontWeight.w800)),
+                      selected: selected,
+                      onSelected: (_) => setState(() => _category = value),
+                      selectedColor: const Color(0xFFDDF3E4),
+                      side: BorderSide(color: selected ? _green : theme.dividerColor),
+                    );
+                  },
+                )),
+                const SizedBox(height: 20),
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  Text('Toko pilihan di Kalbar', style: GoogleFonts.fredoka(fontSize: 20, fontWeight: FontWeight.w800)),
+                  Text('${stores.length} toko', style: GoogleFonts.manrope(fontSize: 11, fontWeight: FontWeight.w800, color: _green)),
+                ]),
+                const SizedBox(height: 10),
+                if (snapshot.connectionState != ConnectionState.done)
+                  const Padding(padding: EdgeInsets.all(28), child: Center(child: CircularProgressIndicator()))
+                else if (snapshot.hasError)
+                  _stateCard(Icons.wifi_off_rounded, 'Toko belum bisa dimuat',
+                    'Periksa koneksi internet lalu tarik layar ke bawah untuk mencoba lagi.')
+                else if (stores.isEmpty)
+                  _stateCard(Icons.storefront_outlined, 'Belum ada toko terverifikasi',
+                    'Toko kuliner Kalbar akan muncul di sini setelah pemilik toko mendaftar dan disetujui admin.')
+                else
+                  ...stores.map((store) => _storeCard(store)),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(color: const Color(0xFFFFF5E8),
+                    borderRadius: BorderRadius.circular(15), border: Border.all(color: const Color(0xFFFFD9A5))),
+                  child: Row(children: [
+                    const Icon(Icons.info_outline_rounded, color: Color(0xFFB66A12)),
+                    const SizedBox(width: 9),
+                    Expanded(child: Text('Pembayaran versi pertama dirancang COD. Pesanan belum dibuka sampai sistem merchant, kurir, dan ongkir terhubung ke backend.',
+                      style: GoogleFonts.manrope(fontSize: 10.5, height: 1.4,
+                        color: const Color(0xFF70410C), fontWeight: FontWeight.w700))),
+                  ]),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+      bottomNavigationBar: _cart.isEmpty ? null : SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: FilledButton.icon(
+            onPressed: _openCart,
+            style: FilledButton.styleFrom(backgroundColor: _green, foregroundColor: Colors.white,
+              minimumSize: const Size.fromHeight(48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
+            icon: const Icon(Icons.shopping_bag_outlined),
+            label: Text('Keranjang • Rp ${_subtotal.toStringAsFixed(0)}',
+              style: GoogleFonts.manrope(fontWeight: FontWeight.w900)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _storeCard(Map<String, dynamic> store) {
+    final image = _storeImage(store);
+    final open = store['isOpen'] == true;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 11),
+      elevation: 0,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: .7))),
+      child: InkWell(
+        onTap: () => _openMenu(store),
+        child: Row(children: [
+          SizedBox(width: 112, height: 112,
+            child: image.isEmpty
+              ? Container(color: const Color(0xFFEAF4EC), child: const Icon(Icons.restaurant_rounded, color: _green, size: 38))
+              : CachedNetworkImage(imageUrl: image, fit: BoxFit.cover,
+                  errorWidget: (_, __, ___) => Container(color: const Color(0xFFEAF4EC),
+                    child: const Icon(Icons.restaurant_rounded, color: _green, size: 38))),
+          ),
+          Expanded(child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(_storeName(store), maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 4),
+              Text(_storeDistrict(store).isEmpty ? 'Kalimantan Barat' : _storeDistrict(store),
+                style: GoogleFonts.manrope(fontSize: 10.5, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              const SizedBox(height: 6),
+              Row(children: [
+                Icon(Icons.star_rounded, size: 14, color: _orange),
+                const SizedBox(width: 3),
+                Text((store['rating'] ?? 'Baru').toString(),
+                  style: GoogleFonts.manrope(fontSize: 10.5, fontWeight: FontWeight.w800)),
+                const SizedBox(width: 9),
+                Container(width: 6, height: 6, decoration: BoxDecoration(
+                  color: open ? _green : Colors.redAccent, shape: BoxShape.circle)),
+                const SizedBox(width: 4),
+                Text(open ? 'Buka' : 'Tutup',
+                  style: GoogleFonts.manrope(fontSize: 10.5, fontWeight: FontWeight.w800,
+                    color: open ? _green : Colors.redAccent)),
+              ]),
+              const SizedBox(height: 7),
+              Text(open ? 'Lihat menu  ›' : 'Toko sedang tutup',
+                style: GoogleFonts.manrope(fontSize: 11, fontWeight: FontWeight.w900,
+                  color: open ? _green : Theme.of(context).colorScheme.onSurfaceVariant)),
+            ]),
+          )),
+        ]),
+      ),
+    );
+  }
+
+  Widget _stateCard(IconData icon, String title, String message) => Container(
+    padding: const EdgeInsets.all(22),
+    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(18)),
+    child: Column(children: [
+      Icon(icon, size: 38, color: _green),
+      const SizedBox(height: 9),
+      Text(title, style: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 5),
+      Text(message, textAlign: TextAlign.center,
+        style: GoogleFonts.manrope(fontSize: 11, height: 1.45,
+          color: Theme.of(context).colorScheme.onSurfaceVariant)),
+    ]),
+  );
 }
 
 class PantunItem {
