@@ -7168,7 +7168,7 @@ class _KalaparPageState extends State<KalaparPage> {
           ),
           const Divider(height: 1),
           Expanded(child: FutureBuilder<QuerySnapshot<Map<String, dynamic>>>(
-            future: ref.collection('products').get(),
+            future: ref.collection('products').where('isActive', isEqualTo: true).get(),
             builder: (context, snapshot) {
               if (snapshot.connectionState != ConnectionState.done) {
                 return const Center(child: CircularProgressIndicator());
@@ -9370,7 +9370,10 @@ class _DonorFormState extends State<DonorForm> {
       const SizedBox(height: 12),
       _selectionField(label: 'UTD / UDD PMI tujuan *', value: donorLocation,
         icon: Icons.bloodtype_outlined, onTap: _pickDonorLocation),
-      if (_selectedDonorUnit() case final unit?) ...[
+      if (_selectedDonorUnit() != null) ...[
+        Builder(builder: (context) {
+          final unit = _selectedDonorUnit()!;
+          return
         const SizedBox(height: 6),
         Container(
           padding: const EdgeInsets.all(11),
@@ -9390,6 +9393,8 @@ class _DonorFormState extends State<DonorForm> {
                 style: GoogleFonts.manrope(fontSize: 11, fontWeight: FontWeight.w700)),
           ]),
         ),
+          );
+        }),
       ],
     ],
     const SizedBox(height: 18),
