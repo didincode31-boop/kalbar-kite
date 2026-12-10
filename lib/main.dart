@@ -9371,28 +9371,26 @@ class _DonorFormState extends State<DonorForm> {
       _selectionField(label: 'UTD / UDD PMI tujuan *', value: donorLocation,
         icon: Icons.bloodtype_outlined, onTap: _pickDonorLocation),
       if (_selectedDonorUnit() != null) ...[
+        const SizedBox(height: 6),
         Builder(builder: (context) {
           final unit = _selectedDonorUnit()!;
-          return
-        const SizedBox(height: 6),
-        Container(
-          padding: const EdgeInsets.all(11),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${unit['kind']} • Kelas ${unit['class']}',
-              style: GoogleFonts.manrope(fontSize: 11, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 3),
-            Text(unit['address'] ?? '', style: GoogleFonts.manrope(fontSize: 11, height: 1.35)),
-            Text('Sumber: ${unit['source']}',
-              style: GoogleFonts.manrope(fontSize: 10, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-            if ((unit['phone'] ?? '').isNotEmpty)
-              Text('Telepon: ${unit['phone']}',
-                style: GoogleFonts.manrope(fontSize: 11, fontWeight: FontWeight.w700)),
-          ]),
-        ),
+          return Container(
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${unit['kind']} • Kelas ${unit['class']}',
+                style: GoogleFonts.manrope(fontSize: 11, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 3),
+              Text(unit['address'] ?? '', style: GoogleFonts.manrope(fontSize: 11, height: 1.35)),
+              Text('Sumber: ${unit['source']}',
+                style: GoogleFonts.manrope(fontSize: 10, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              if ((unit['phone'] ?? '').isNotEmpty)
+                Text('Telepon: ${unit['phone']}',
+                  style: GoogleFonts.manrope(fontSize: 11, fontWeight: FontWeight.w700)),
+            ]),
           );
         }),
       ],
