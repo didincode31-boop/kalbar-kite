@@ -124,51 +124,35 @@ const List<String> kalbarHospitals = [
   'Rumah Sakit Umum Saadah',
 ];
 const List<Map<String, String>> kalbarDonorLocations = [
-  {'name': 'UTD RSUD Pemangkat', 'district': 'Kabupaten Sambas', 'area': 'pemangkat', 'hospital': 'RSUD Pemangkat'},
-  {'name': 'UTD RSUD Sambas', 'district': 'Kabupaten Sambas', 'area': 'sambas', 'hospital': 'RSUD Sambas'},
-  {'name': 'UTD RSUD Teluk Keramat', 'district': 'Kabupaten Sambas', 'area': 'teluk keramat', 'hospital': 'RSUD Teluk Keramat'},
-  {'name': 'UTDRS Dr. Soedarso', 'district': 'Kota Pontianak', 'area': 'pontianak', 'hospital': 'RSUD Dr. Soedarso'},
-  {'name': 'UDD PMI Kota Pontianak', 'district': 'Kota Pontianak', 'area': 'pontianak', 'hospital': 'PMI Kota Pontianak'},
-  {'name': 'UTD RSUD dr. Abdul Aziz', 'district': 'Kota Singkawang', 'hospital': 'RSUD Dr. Abdul Aziz'},
-  {'name': 'UDD PMI Kota Singkawang', 'district': 'Kota Singkawang', 'hospital': 'PMI Kota Singkawang'},
-  {'name': 'UDD PMI Kabupaten Pontianak', 'district': 'Kabupaten Mempawah'},
-  {'name': 'UTD RSUD Bumi Sebalo', 'district': 'Kabupaten Bengkayang', 'hospital': 'RSUD Bengkayang'},
-  {'name': 'UDD PMI Kabupaten Sanggau', 'district': 'Kabupaten Sanggau', 'hospital': 'PMI Kabupaten Sanggau'},
-  {'name': 'Unit Pengelola Darah RSUD Sultan Muhammad Jamaludin I', 'district': 'Kabupaten Kayong Utara', 'hospital': 'RSUD Sultan Muhammad Jamaludin I'},
-  {'name': 'UTD RSUD dr. Agoesdjam Ketapang', 'district': 'Kabupaten Ketapang', 'hospital': 'RSUD dr. Agoesdjam Ketapang'},
-  {'name': 'UTDRS RSUD Tuan Besar Syarif Idrus', 'district': 'Kabupaten Kubu Raya', 'hospital': 'RSUD Tuan Besar Syarif Idrus'},
-  {'name': 'UPDRS Sekadau', 'district': 'Kabupaten Sekadau', 'hospital': 'RSUD Sekadau'},
-  {'name': 'Unit Pengelola Darah Sintang', 'district': 'Kabupaten Sintang'},
+  {'name':'UTD RSUD Pemangkat','district':'Kabupaten Sambas','class':'Pratama','kind':'UTD Rumah Sakit','source':'Kemenkes UPD','address':'RSUD Pemangkat, Sambas','phone':''},
+  {'name':'UTD RSUD Sambas','district':'Kabupaten Sambas','class':'Pratama','kind':'UTD Rumah Sakit','source':'Kemenkes UPD','address':'RSUD Sambas, Sambas','phone':''},
+  {'name':'UTD RSUD Teluk Keramat','district':'Kabupaten Sambas','class':'Pratama','kind':'UTD Rumah Sakit','source':'Kemenkes UPD','address':'RSUD Teluk Keramat, Sambas','phone':''},
+  {'name':'UTD RSUD dr. Abdul Aziz','district':'Kota Singkawang','class':'Pratama','kind':'UTD Rumah Sakit','source':'Kemenkes UPD','address':'Jl. Dr. Soetomo No. 28, Singkawang','phone':'0562631798'},
+  {'name':'UTD PMI Kota Singkawang','district':'Kota Singkawang','class':'Pratama','kind':'UDD PMI','source':'Kemenkes UPD & PMI','address':'Jl. Dr. Soetomo No. 28 (RSUD dr. Abdul Aziz), Singkawang','phone':'0562631798'},
+  {'name':'UDD PMI Kota Pontianak','district':'Kota Pontianak','class':'Madya','kind':'UDD PMI','source':'Kemenkes UPD & PMI','address':'Jl. Ahmad Yani, Pontianak 78121','phone':'0561734369'},
+  {'name':'UDD PMI Kabupaten Mempawah','district':'Kabupaten Mempawah','class':'Madya','kind':'UDD PMI','source':'Kemenkes UPD & PMI','address':'Jl. Daeng Manabon No. 34, Mempawah','phone':'0561691221','legacyName':'UDD PMI Kabupaten Pontianak'},
+  {'name':'UTD RSUD Bumi Sebalo Bengkayang','district':'Kabupaten Bengkayang','class':'Pratama','kind':'UTD Rumah Sakit','source':'Kemenkes UPD','address':'RSUD Bumi Sebalo, Bengkayang','phone':''},
+  {'name':'Unit Donor Darah PMI Kabupaten Sanggau','district':'Kabupaten Sanggau','class':'Pratama','kind':'UDD PMI','source':'Kemenkes UPD & PMI','address':'Jl. Jend. Sudirman No. 8, Sanggau','phone':'056423179'},
+  {'name':'UTD RSUD dr. Agoesdjam Ketapang','district':'Kabupaten Ketapang','class':'Madya','kind':'UTD Rumah Sakit','source':'Kemenkes UPD','address':'RSUD dr. Agoesdjam, Ketapang','phone':''},
+  {'name':'UTDRS Dr. Soedarso','district':'Kota Pontianak','class':'Pratama','kind':'UTD Rumah Sakit','source':'Kemenkes UPD','address':'RSUD Dr. Soedarso, Pontianak','phone':''},
+  {'name':'Unit Pengelola Darah RSUD Sultan Muhammad Jamaludin I','district':'Kabupaten Kayong Utara','class':'Pratama','kind':'Unit Pengelola Darah RS','source':'Kemenkes UPD','address':'RSUD Sultan Muhammad Jamaludin I, Kayong Utara','phone':''},
+  {'name':'Unit Pengelola Darah Sintang','district':'Kabupaten Sintang','class':'Pratama','kind':'Unit Pengelola Darah RS','source':'Kemenkes UPD','address':'Unit Pengelola Darah, Sintang','phone':''},
+  {'name':'UTDRS RSUD Tuan Besar Syarif Idrus','district':'Kabupaten Kubu Raya','class':'Pratama','kind':'UTD Rumah Sakit','source':'Kemenkes UPD','address':'Jl. Jenderal Sudirman, Rasau Jaya, Kubu Raya','phone':'05617264012'},
+  {'name':'UPDRS Sekadau','district':'Kabupaten Sekadau','class':'Pratama','kind':'Unit Pengelola Darah RS','source':'Kemenkes UPD','address':'RSUD Sekadau, Kabupaten Sekadau','phone':''},
 ];
 
 const List<String> kalbarTribes = ['Melayu', 'Dayak', 'Tionghoa'];
 
 bool _donorLocationMatchesHospital(String unitName, String district, String hospital) {
-  final selected = district.trim().toLowerCase();
   final entry = kalbarDonorLocations.cast<Map<String, String>?>().firstWhere(
-    (item) => item?['name'] == unitName,
+    (item) => item?['name'] == unitName ||
+      item?['legacyName'] == unitName,
     orElse: () => null,
   );
-  if (entry == null || (entry['district'] ?? '').trim().toLowerCase() != selected) return false;
-  if (selected == 'kota pontianak') return true;
-  String key(String value) => value.toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim()
-      .replaceFirst(RegExp(r'^(rsud|rs umum daerah|rs|rumah sakit)\s+'), '');
-  if (selected == 'kabupaten sambas') {
-    final name = key(hospital);
-    final area = name.contains('pemangkat')
-        ? 'pemangkat'
-        : name.contains('teluk keramat')
-            ? 'teluk keramat'
-            : 'sambas';
-    return (entry['area'] ?? '').trim().toLowerCase() == area;
-  }
-  final linked = key(entry['hospital'] ?? '');
-  final selectedHospital = key(hospital);
-  return linked.isNotEmpty && (linked == selectedHospital ||
-      linked.contains(selectedHospital) || selectedHospital.contains(linked));
+  // Lokasi unit darah divalidasi terhadap kabupaten/kota, bukan dipaksa
+  // sama dengan rumah sakit tujuan pasien. Keduanya bisa fasilitas berbeda.
+  return entry != null &&
+      (entry['district'] ?? '').trim().toLowerCase() == district.trim().toLowerCase();
 }
 
 bool _hospitalBelongsToDistrict(String hospitalName, String districtName) {
@@ -8598,34 +8582,19 @@ class _DonorFormState extends State<DonorForm> {
   }
 
   List<String> _donorLocationOptions() {
-    if (district.trim().isEmpty || hospital.trim().isEmpty) return const [];
-    String key(String value) => value.toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim()
-        .replaceFirst(RegExp(r'^(rsud|rs umum daerah|rs|rumah sakit)\s+'), '');
-    final selectedHospital = key(hospital);
-    final selectedDistrict = district.trim().toLowerCase();
-    if (selectedDistrict == 'kota pontianak') {
-      return kalbarDonorLocations
-          .where((entry) => (entry['district'] ?? '').trim().toLowerCase() == selectedDistrict)
-          .map((entry) => entry['name']!).toSet().toList()..sort();
+    if (district.trim().isEmpty) return const [];
+    return kalbarDonorLocations
+        .where((entry) => (entry['district'] ?? '').trim().toLowerCase() == district.trim().toLowerCase())
+        .map((entry) => entry['name']!)
+        .toList()
+      ..sort();
+  }
+
+  Map<String, String>? _selectedDonorUnit() {
+    for (final entry in kalbarDonorLocations) {
+      if (entry['name'] == donorLocation) return entry;
     }
-    if (selectedDistrict == 'kabupaten sambas') {
-      final area = selectedHospital.contains('pemangkat')
-          ? 'pemangkat'
-          : selectedHospital.contains('teluk keramat') ? 'teluk keramat' : 'sambas';
-      return kalbarDonorLocations.where((entry) =>
-          (entry['district'] ?? '').trim().toLowerCase() == selectedDistrict &&
-          (entry['area'] ?? '').trim().toLowerCase() == area)
-          .map((entry) => entry['name']!).toSet().toList()..sort();
-    }
-    return kalbarDonorLocations.where((entry) {
-      if ((entry['district'] ?? '').trim().toLowerCase() != selectedDistrict) return false;
-      final related = key(entry['hospital'] ?? '');
-      return related.isNotEmpty &&
-          (related == selectedHospital || related.contains(selectedHospital) || selectedHospital.contains(related));
-    }).map((entry) => entry['name']!).toSet().toList()..sort();
+    return null;
   }
 
   Future<void> _pickDonorLocation() async {
@@ -8634,14 +8603,14 @@ class _DonorFormState extends State<DonorForm> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(hospital.isEmpty
             ? 'Pilih rumah sakit tujuan terlebih dahulu.'
-            : 'Belum ada unit UTD/PMI terverifikasi untuk $hospital.'),
+            : 'Belum ada unit pengelola darah yang tercatat pada direktori Kemenkes untuk $district.'),
       ));
       return;
     }
     final value = await _showKalbarPicker(
       context,
       title: 'Pilih tempat donor darah',
-      hint: 'Cari nama UTD / PMI / unit donor...',
+      hint: 'Cari UTD / UDD PMI / unit pengelola darah...',
       options: options,
       selected: donorLocation,
     );
@@ -8811,6 +8780,10 @@ class _DonorFormState extends State<DonorForm> {
       value: hospital, icon: Icons.local_hospital_outlined, onTap: _pickHospital),
     if (widget.request) ...[
       const SizedBox(height: 12),
+      Text('Unit pengelola darah dipilih berdasarkan kabupaten/kota, tidak harus satu gedung dengan rumah sakit tujuan.',
+        style: GoogleFonts.manrope(fontSize: 11, height: 1.4, fontWeight: FontWeight.w600,
+          color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      const SizedBox(height: 12),
       Text('Jumlah kantong darah *', style: GoogleFonts.fredoka(fontSize: 13, fontWeight: FontWeight.w600)),
       const SizedBox(height: 5),
       TextField(
@@ -8823,8 +8796,29 @@ class _DonorFormState extends State<DonorForm> {
       ),
       const SizedBox(height: 12),
       const SizedBox(height: 12),
-      _selectionField(label: 'Tempat donor (UTD / PMI) *', value: donorLocation,
+      _selectionField(label: 'UTD / UDD PMI tujuan *', value: donorLocation,
         icon: Icons.bloodtype_outlined, onTap: _pickDonorLocation),
+      if (_selectedDonorUnit() case final unit?) ...[
+        const SizedBox(height: 6),
+        Container(
+          padding: const EdgeInsets.all(11),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${unit['kind']} • Kelas ${unit['class']}',
+              style: GoogleFonts.manrope(fontSize: 11, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 3),
+            Text(unit['address'] ?? '', style: GoogleFonts.manrope(fontSize: 11, height: 1.35)),
+            Text('Sumber: ${unit['source']}',
+              style: GoogleFonts.manrope(fontSize: 10, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            if ((unit['phone'] ?? '').isNotEmpty)
+              Text('Telepon: ${unit['phone']}',
+                style: GoogleFonts.manrope(fontSize: 11, fontWeight: FontWeight.w700)),
+          ]),
+        ),
+      ],
     ],
     const SizedBox(height: 18),
     _sectionHeader('03. Informasi Tambahan', Icons.description_outlined),
